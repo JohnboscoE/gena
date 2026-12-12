@@ -1,15 +1,16 @@
 #!/usr/bin/env bash
 # Lint the realm and run its tests. Run inside WSL: bash check.sh [test name filter]
 # Needs scripts/setup.sh to have run once.
-HERE=$(cd "$(dirname "$0")" && pwd)
+set -euo pipefail
+here=$(cd "$(dirname "$0")" && pwd)
 LAB=${LAB:-$HOME/gena-lab}
 export GNOROOT=$LAB/gno-1.8.1
-GNO=$LAB/gno
-R=$GNOROOT/examples/gno.land/r/gena
-rm -rf "$R/gena" "$R/tests"
-cp -r "$HERE/gena" "$R/gena"
-[ -d "$HERE/tests" ] && cp -r "$HERE/tests" "$R/tests"
-cd "$GNOROOT/examples" || exit 1
-$GNO lint ./gno.land/r/gena/gena || exit 1
+[ -d "$GNOROOT/examples/gno.land/r/gnoswap/staker" ] || { echo "run scripts/setup.sh first"; exit 1; }
+dst=$GNOROOT/examples/gno.land/r/gena
+rm -rf "$dst/gena" "$dst/tests"
+mkdir -p "$dst"
+cp -R "$here/gena" "$here/tests" "$dst/"
+cd "$GNOROOT/examples"
+"$LAB/gno" lint ./gno.land/r/gena/gena
 echo "lint ok"
-[ -d "$R/tests" ] && $GNO test -v ${1:+-run "$1"} ./gno.land/r/gena/tests/
+"$LAB/gno" test -v ${1:+-run "$1"} ./gno.land/r/gena/tests/

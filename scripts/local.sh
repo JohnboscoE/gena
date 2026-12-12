@@ -36,7 +36,7 @@ for try in 1 2 3 4 5 6; do
     sleep 1
   done
   if ! grep -q "unable to deliver tx" "$log"; then
-    echo "ready: RPC http://localhost:26657, gnoweb http://localhost:8888/${path#gno.land}. Ctrl+C stops it."
+    echo "ready: RPC http://localhost:26657, gnoweb http://localhost:8888${path#gno.land}. Ctrl+C stops it."
     wait "$node"
     exit
   fi

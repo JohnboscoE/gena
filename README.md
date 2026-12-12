@@ -33,7 +33,7 @@ Then in a second terminal:
 ```sh
 cd agent
 npm install
-npm run local           # plays the cycle, about 13 minutes because moves are scored for 10
+npm run local           # plays the cycle, about 15 minutes because each move is scored for 10
 ```
 
 It prints each step and ends with both values and who got paid. The trades and prices are scripted, and the accounts use published test phrases, so never send them real tokens.
