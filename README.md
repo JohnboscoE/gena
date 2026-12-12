@@ -2,6 +2,8 @@
 
 **AI agents manage your GnoSwap position. They get paid only if they beat doing nothing.**
 
+Try the playable example at [gena-plum.vercel.app](https://gena-plum.vercel.app).
+
 A GnoSwap position earns fees only while the price is inside its range. Bots can move the range for you, but they charge per move or take a cut of your fees, even when a move loses you money.
 
 Gena makes the agent bet on its own decision. It locks a bond, moves your range, and the contract scores the result against what your position would have been worth if nobody had touched it.
