@@ -16,7 +16,6 @@
     "typescript": "^7.0.2"
   },
   "dependencies": {
-    "@anthropic-ai/sdk": "^1.20.0",
     "@gnolang/gno-js-client": "^4.1.0",
     "@gnolang/tm2-js-client": "^4.0.0"
   }

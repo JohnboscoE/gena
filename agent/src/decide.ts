@@ -1,6 +1,5 @@
 // Chooses whether to move and where to.
 
-import Anthropic from "@anthropic-ai/sdk";
 import type { Vault } from "../../lib/gena.js";
 import { inRange, travelled, type Market, type Option } from "./options.js";
 
@@ -10,7 +9,9 @@ export interface Decision {
   by: string; // the model's name, or "rules"
 }
 
-const MODEL = process.env.MODEL ?? "claude-opus-5-5";
+const MODEL = process.env.MODEL || "qwen3.8-max";
+// Any service with an OpenAI-compatible chat API that supports JSON schemas will do.
+const AI_URL = process.env.AI_URL || "https://dashscope-intl.aliyuncs.com/compatible-mode/v1";
 const MAX_REASON = 200; // bytes, enforced by the realm
 
 const SYSTEM = `You manage a liquidity position on GnoSwap, a concentrated-liquidity exchange.
@@ -24,13 +25,14 @@ Things that decide the score:
 - A wider option with little swap cost is safer when the price has been travelling.
 - If the price comes back into the old range, the untouched position does well and a move that sold at the bottom does badly.
 
-Choose "hold" unless you expect one of the options to finish ahead. The reason is published on-chain next to your result. Write one plain sentence, under 180 characters, that says what you saw and why you chose this. Use only facts from the input.`;
+Choose "hold" unless you expect one of the options to finish ahead. The reason is published on-chain next to your result. Write one plain sentence, under 180 characters, that says what you saw and why you chose this. Use only facts from the input.
+
+Answer in JSON: {"choice": an option id or "hold", "reason": your sentence}.`;
 
 export async function decide(v: Vault, m: Market, choices: Option[]): Promise<Decision> {
   if (choices.length === 0) return { option: null, reason: "the owner's rules leave no other range", by: "rules" };
   if (process.env.AI === "off") return byRules(v, m, choices);
-  const picked = await askModel(v, m, choices);
-  return picked;
+  return askModel(v, m, choices);
 }
 
 async function askModel(v: Vault, m: Market, choices: Option[]): Promise<Decision> {
@@ -54,35 +56,38 @@ async function askModel(v: Vault, m: Market, choices: Option[]): Promise<Decisio
     notes: "One tick is 0.01% of price. feePower is fees per unit of trading in range, relative to the current range. Whatever is not invested goes back to the owner and earns nothing.",
   };
 
-  const response = await new Anthropic().beta.messages.create({
-    model: MODEL,
-    max_tokens: 16000,
-    betas: ["server-side-fallback-2026-07-01"],
-    fallbacks: "default",
-    output_config: {
-      effort: "medium",
-      format: {
-        type: "json_schema",
-        schema: {
-          type: "object",
-          properties: { choice: { type: "string", enum: ids }, reason: { type: "string" } },
-          required: ["choice", "reason"],
-          additionalProperties: false,
-        },
-      },
-    },
-    system: SYSTEM,
-    messages: [{ role: "user", content: JSON.stringify(input) }],
-  });
-  if (response.stop_reason !== "end_turn") throw new Error(`model stopped early: ${response.stop_reason}`);
-  const text = response.content.map((b) => (b.type === "text" ? b.text : "")).join("");
-  const answer = JSON.parse(text) as { choice: string; reason: string };
-  if (!ids.includes(answer.choice)) throw new Error(`model chose an unknown option: ${answer.choice}`);
+  const answer = await ask(JSON.stringify(input), {
+    type: "object",
+    properties: { choice: { type: "string", enum: ids }, reason: { type: "string" } },
+    required: ["choice", "reason"],
+    additionalProperties: false,
+  }) as { choice?: unknown; reason?: unknown };
+  if (typeof answer.choice !== "string" || !ids.includes(answer.choice)) throw new Error(`model chose an unknown option: ${answer.choice}`);
+  if (typeof answer.reason !== "string" || !answer.reason.trim()) throw new Error("model gave no reason");
   return {
     option: answer.choice === "hold" ? null : choices[Number(answer.choice)],
     reason: fit(answer.reason),
-    by: response.model,
+    by: MODEL,
   };
+}
+
+async function ask(input: string, schema: object): Promise<unknown> {
+  if (!process.env.AI_KEY) throw new Error("set AI_KEY to the model's API key, or AI=off to decide without a model");
+  const res = await fetch(`${AI_URL}/chat/completions`, {
+    method: "POST",
+    headers: { authorization: `Bearer ${process.env.AI_KEY}`, "content-type": "application/json" },
+    signal: AbortSignal.timeout(180_000),
+    body: JSON.stringify({
+      model: MODEL,
+      messages: [{ role: "system", content: SYSTEM }, { role: "user", content: input }],
+      response_format: { type: "json_schema", json_schema: { name: "decision", strict: true, schema } },
+    }),
+  });
+  const body = await res.text();
+  if (!res.ok) throw new Error(`model request failed (${res.status}): ${body.slice(0, 300)}`);
+  const choice = JSON.parse(body).choices[0];
+  if (choice.finish_reason !== "stop") throw new Error(`model stopped early: ${choice.finish_reason}`);
+  return JSON.parse(choice.message.content);
 }
 
 /** A fixed policy for running without a model: follow the price once it leaves the range. */

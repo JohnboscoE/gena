@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { packageAddress, reason } from "../../lib/chain.js";
 import type { Vault } from "../../lib/gena.js";
 import { amounts, liquidityAfter, sizeSwap, swapOut, worth } from "../../lib/math.js";
-import { byRules, fit } from "./decide.js";
+import { byRules, decide, fit } from "./decide.js";
 import { options, type Market } from "./options.js";
 
 const near = (a: number, b: number, tolerance: number) => assert.ok(Math.abs(a - b) <= tolerance, `${a} is not near ${b}`);
@@ -93,4 +93,27 @@ test("reasons fit the realm's limit", () => {
 
 test("node errors are reduced to the useful line", () => {
   assert.equal(reason("x", 'VM panic: refused: vault is paused\nstack'), "refused: vault is paused");
+});
+
+test("the model can only pick an option it was given", async (t) => {
+  const v = vault();
+  const m = market();
+  const choices = options(v, m);
+  let sent: any;
+  const answer = (content: object) => t.mock.method(globalThis, "fetch", async (_: unknown, init: RequestInit) => {
+    sent = JSON.parse(String(init.body));
+    return Response.json({ choices: [{ finish_reason: "stop", message: { content: JSON.stringify(content) } }] });
+  });
+  process.env.AI_KEY = "test";
+  delete process.env.AI;
+
+  answer({ choice: "0", reason: "The price left the range." });
+  assert.deepEqual((await decide(v, m, choices)).option, choices[0]);
+  assert.deepEqual(sent.response_format.json_schema.schema.properties.choice.enum, ["hold", ...choices.map((_, i) => String(i))]);
+
+  answer({ choice: "hold", reason: "Moving costs too much." });
+  assert.equal((await decide(v, m, choices)).option, null);
+
+  answer({ choice: "99", reason: "Trust me." });
+  await assert.rejects(decide(v, m, choices), /unknown option/);
 });

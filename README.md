@@ -35,14 +35,14 @@ You set the limits, and only you can withdraw.
 
 ## The agent
 
-Each round, the agent reads every deposited position and settles any move whose time is up. For the others it works out which ranges the owner's rules allow, what each would cost and how much of the position it would put to work. Claude then picks one of those options or holds, and writes the reason that goes on-chain. It can only choose from that list, and the contract checks the rules again.
+Each round, the agent reads every deposited position and settles any move whose time is up. For the others it works out which ranges the owner's rules allow, what each would cost and how much of the position it would put to work. An AI model, Qwen by default, then picks one of those options or holds, and writes the reason that goes on-chain. It can only choose from that list, and the contract checks the rules again.
 
 With `AI=off` a fixed policy decides instead: hold while in range, follow the price once it leaves. The log says which of the two made each decision.
 
 ```sh
 cd agent
 npm install
-cp .env.example .env    # add the agent's account and an Anthropic API key
+cp .env.example .env    # add the agent's account and a Qwen API key
 npm start
 ```
 
@@ -78,7 +78,7 @@ Point the agent at it with `RPC=http://localhost:26657`, and the web app with `V
 
 ```sh
 realm/check.sh            # lints the contract and runs its 11 tests
-cd agent && npm test      # 10 tests for the agent's math and choices
+cd agent && npm test      # 11 tests for the agent's math and choices
 ```
 
 The contract tests cover a move that wins, one that loses, an untouched twin position whose real value matches the "left alone" figure, and attempts to cheat: pushing the price, a bad swap, faking missed fees, and withdrawing early to take the bond.
