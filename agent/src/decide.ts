@@ -79,6 +79,7 @@ async function ask(input: string, schema: object): Promise<unknown> {
     signal: AbortSignal.timeout(180_000),
     body: JSON.stringify({
       model: MODEL,
+      reasoning_effort: "low", // at full effort Qwen takes minutes, and the price moves on
       messages: [{ role: "system", content: SYSTEM }, { role: "user", content: input }],
       response_format: { type: "json_schema", json_schema: { name: "decision", strict: true, schema } },
     }),
