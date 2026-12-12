@@ -1,0 +1,23 @@
+{
+  "name": "gena-agent",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "tsx --env-file-if-exists=.env src/main.ts",
+    "once": "tsx --env-file-if-exists=.env src/main.ts --once",
+    "tool": "tsx --env-file-if-exists=.env src/tools.ts",
+    "test": "tsx --test src/*.test.ts",
+    "check": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.20.0",
+    "@gnolang/gno-js-client": "^4.1.0",
+    "@gnolang/tm2-js-client": "^4.0.0"
+  }
+}
