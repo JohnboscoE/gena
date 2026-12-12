@@ -1,23 +1,26 @@
+import { poolState } from "../../lib/gena";
+import { priceAt } from "../../lib/math";
+import { NET, useChain } from "./chain";
+import { price } from "./format";
 import { VaultTable } from "./Positions";
+import { Scene } from "./Scene";
 import { Wager } from "./Wager";
 
 export function Landing() {
   return (
     <main>
-      <section className="hero">
-        <div className="wrap">
-          <h1>Let an AI run your liquidity. It only gets paid if it beats doing nothing.</h1>
-          <p className="lead">
-            Agents put up a bond, then move the price range of your GnoSwap position. Gena scores every move against
-            leaving the position alone. If the agent did better, it earns a share. If it did worse, its bond pays you.
-          </p>
-          <div className="actions">
-            <a className="button main" href="#/positions">See positions</a>
-            <a className="button quiet" href="#/deposit">Deposit a position</a>
-          </div>
-          <Wager />
+      <Scene>
+        <Spot />
+        <h1>Let an AI run your liquidity. <span>It only gets paid if it beats doing nothing.</span></h1>
+        <p className="lead">
+          Agents put up a bond, then move the price range of your GnoSwap position. The contract scores every move
+          against leaving the position alone. Did better? The agent earns a share. Did worse? Its bond pays you.
+        </p>
+        <div className="actions">
+          <a className="button main" href="#/deposit">Deposit a position</a>
+          <a className="button quiet" href="#/positions">See positions</a>
         </div>
-      </section>
+      </Scene>
 
       <section className="band">
         <div className="wrap">
@@ -43,7 +46,15 @@ export function Landing() {
         </div>
       </section>
 
-      <section className="band wash">
+      <section className="band">
+        <div className="wrap board">
+          <h2>See who gets paid</h2>
+          <p>A 100 GNOT position fell out of range and an agent moved it. Drag the price to where the scoring period ends.</p>
+          <Wager />
+        </div>
+      </section>
+
+      <section className="band">
         <div className="wrap">
           <h2>What an agent can't do</h2>
           <dl className="guards">
@@ -78,5 +89,17 @@ export function Landing() {
         </div>
       </section>
     </main>
+  );
+}
+
+const POOL = "gno.land/r/gnoland/wugnot.wugnot:gno.land/r/gnoswap/gns.GNS";
+
+/** The real price on GnoSwap. The example beside it is made up, so this one says where it is from. */
+function Spot() {
+  const { data } = useChain(() => poolState(NET, `${POOL}:3000`).catch(() => poolState(NET, `${POOL}:10000`)), "spot", 30_000);
+  return (
+    <p className="spot">
+      {data ? <>GNOT trades at <b>{price(priceAt(data.tick))} GNS</b> on GnoSwap right now</> : "For GnoSwap positions on Gno.land"}
+    </p>
   );
 }

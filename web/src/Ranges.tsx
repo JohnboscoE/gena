@@ -36,7 +36,7 @@ export function Ranges({ bars, tick, span, unit }: { bars: Bar[]; tick: number; 
           <g key={b.label}>
             <line x1={0} x2={W} y1={y + 42} y2={y + 42} stroke="currentColor" strokeOpacity={0.25} strokeWidth={2} />
             <rect
-              x={left} y={y + 28} width={width} height={28} rx={4}
+              x={left} y={y + 28} width={width} height={28} rx={14}
               fill={b.kind === "agent" ? "var(--brass)" : "var(--alone)"}
               fillOpacity={inside ? 1 : 0.28}
               stroke={b.kind === "agent" ? "var(--brass)" : "var(--alone)"} strokeWidth={2}

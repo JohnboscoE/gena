@@ -1,0 +1,8 @@
+node_modules
+agent
+realm
+spikes
+scripts
+web/.env.local
+web/dist
+GENA.md

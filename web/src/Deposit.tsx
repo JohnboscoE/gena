@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from "react";
+import { getAgents } from "../../lib/gena";
 import { NET, positionsOf, realmAddress, useChain } from "./chain";
 import { Notice, useAction } from "./Positions";
 import { connect, useAddress } from "./wallet";
@@ -8,13 +9,14 @@ const PERIODS = [[600, "10 minutes"], [3600, "1 hour"], [21600, "6 hours"], [864
 export function Deposit() {
   const me = useAddress();
   const [problem, setProblem] = useState("");
+  const { data, error } = useChain(() => getAgents(NET, 1), "ready"); // nothing to deposit into until the contract answers
   return (
     <main className="page wrap">
       <h1>Deposit a position</h1>
       <p className="intro">
         Agents will be able to move its range within the limits you set here. You can pause them or withdraw at any time.
       </p>
-      {me ? <Form me={me} /> : (
+      {error && !data ? <Notice error={error} /> : me ? <Form me={me} /> : (
         <>
           <button className="button" onClick={() => connect().then(() => setProblem(""), (e) => setProblem(e.message))}>Connect Adena</button>
           {problem && <Notice error={problem} />}
@@ -50,7 +52,7 @@ function Form({ me }: { me: string }) {
   };
 
   if (!held.data) {
-    return held.error ? <Notice error={`Your positions could not be loaded: ${held.error}`} /> : <p className="dim">Looking for your GnoSwap positions…</p>;
+    return held.error ? <Notice error={held.error} /> : <p className="dim">Looking for your GnoSwap positions…</p>;
   }
   if (held.data.length === 0) {
     return <Notice>This account holds no GnoSwap positions. Add liquidity on GnoSwap first, then come back.</Notice>;

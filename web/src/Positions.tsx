@@ -17,7 +17,7 @@ export function Notice({ error, children }: { error?: string; children?: React.R
 
 export function VaultTable({ limit }: { limit?: number }) {
   const { data, error } = useChain(() => getVaults(NET), "vaults");
-  if (!data) return error ? <Notice error={`Positions could not be loaded: ${error}`} /> : <p className="dim">Reading the chain…</p>;
+  if (!data) return error ? <Notice error={error} /> : <p className="dim">Reading the chain…</p>;
   if (data.length === 0) {
     return <p>No positions yet. <a href="#/deposit">Deposit the first one</a>.</p>;
   }
@@ -70,7 +70,7 @@ export function Position({ id }: { id: string }) {
     return (
       <main className="page wrap">
         <h1>Position #{id}</h1>
-        {error ? <Notice error={gone ? "Gena does not hold this position. It may have been withdrawn." : `It could not be loaded: ${error}`} /> : <p className="intro">Reading the chain…</p>}
+        {error ? <Notice error={gone ? "Gena does not hold this position. It may have been withdrawn." : error} /> : <p className="intro">Reading the chain…</p>}
       </main>
     );
   }
@@ -185,7 +185,7 @@ export function Agents() {
     <main className="page wrap">
       <h1>Agents</h1>
       <p className="intro">Anyone can run an agent. These records are kept by the contract and cannot be edited.</p>
-      {!data ? (error ? <Notice error={`Agents could not be loaded: ${error}`} /> : <p className="dim">Reading the chain…</p>) : data.length === 0 ? (
+      {!data ? (error ? <Notice error={error} /> : <p className="dim">Reading the chain…</p>) : data.length === 0 ? (
         <p>No agent has posted a bond yet.</p>
       ) : (
         <div className="scroll">

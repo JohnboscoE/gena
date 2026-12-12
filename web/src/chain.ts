@@ -10,7 +10,7 @@ export const NET: Network = {
 export const CHAIN_ID: string = env.VITE_CHAIN_ID ?? "onyx-1";
 export const CHAIN_NAME: string = env.VITE_CHAIN_NAME ?? "Onyx testnet";
 export const GNOWEB: string = env.VITE_GNOWEB ?? "https://onyx.testnets.gno.land";
-export const REPO: string = env.VITE_REPO ?? "";
+export const REPO: string = env.VITE_REPO ?? "https://github.com/JohnboscoE/gena";
 export const realmUrl = GNOWEB + NET.realm.replace("gno.land", "");
 
 export interface Loaded<T> {
@@ -18,6 +18,11 @@ export interface Loaded<T> {
   error?: string;
   reload: () => void;
 }
+
+const WAITING = `The contract has been submitted to the ${CHAIN_NAME}, but the network has not switched it on yet. This page will work as soon as it does.`;
+
+/** Until a submitted package is approved, the node answers as if it did not exist. */
+const explain = (e: Error) => (/InvalidPkgPath/.test(e.message) ? WAITING : e.message);
 
 /** Loads chain data and keeps it fresh. A failed refresh keeps showing what was there. */
 export function useChain<T>(load: () => Promise<T>, key: string, every = 15_000): Loaded<T> {
@@ -27,7 +32,7 @@ export function useChain<T>(load: () => Promise<T>, key: string, every = 15_000)
   const run = useCallback(() => {
     latest.current().then(
       (data) => setState({ key, data }),
-      (e) => setState((s) => ({ key, data: s.key === key ? s.data : undefined, error: (e as Error).message })),
+      (e) => setState((s) => ({ key, data: s.key === key ? s.data : undefined, error: explain(e as Error) })),
     );
   }, [key]);
   useEffect(() => {
