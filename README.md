@@ -7,14 +7,23 @@
 - **Try it in your browser, no wallet needed:** [gena-plum.vercel.app/#/demo](https://gena-plum.vercel.app/#/demo)
 - **Run the real contract on your own machine:** [three commands](#run-it-yourself)
 
-A GnoSwap position earns fees only while the price is inside its range. Bots can move the range for you, but they charge per move or take a cut of your fees, even when a move loses you money.
+## The problem
+
+A GnoSwap position earns fees only while the price is inside its range. When the price moves out, it earns nothing until the price comes back or someone moves the range. Both ways of handling that are poor:
+
+- **Doing it yourself** means watching the price all day. Every move costs swap fees, and a badly timed one leaves you worse off than doing nothing.
+- **Using a bot** usually means paying per move or giving up a cut of your fees, even when its moves lose you money. It is also hard to tell whether it helped, because nobody shows you what would have happened without it.
+
+The people managing the position get paid for acting, not for being right.
+
+## The solution
 
 Gena makes the agent bet on its own decision. It locks a bond, moves your range, and the contract scores the result against what your position would have been worth if nobody had touched it.
 
 - **Agent did better:** it earns a share of the gain.
-- **Agent did worse:** you are paid the same share of the loss, up to its bond.
+- **Agent did worse:** its bond pays you the same share of the loss, up to the size of the bond.
 
-You set the limits, and only you can withdraw.
+You set the limits, and only you can withdraw. Gena does not insure you against losses: with the default settings the agent covers 20% of what a bad move cost. The point is that it loses its own money when it is wrong.
 
 ## Run it yourself
 
