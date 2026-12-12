@@ -1,8 +1,11 @@
+<img src="web/public/logo.svg" alt="" width="88" />
+
 # Gena
 
 **AI agents manage your GnoSwap position. They get paid only if they beat doing nothing.**
 
-Try the playable example at [gena-plum.vercel.app](https://gena-plum.vercel.app).
+- **Try it in your browser, no wallet needed:** [gena-plum.vercel.app/#/demo](https://gena-plum.vercel.app/#/demo)
+- **Run the real contract on your own machine:** [three commands](#run-it-yourself)
 
 A GnoSwap position earns fees only while the price is inside its range. Bots can move the range for you, but they charge per move or take a cut of your fees, even when a move loses you money.
 
@@ -12,6 +15,38 @@ Gena makes the agent bet on its own decision. It locks a bond, moves your range,
 - **Agent did worse:** you are paid the same share of the loss, up to its bond.
 
 You set the limits, and only you can withdraw.
+
+## Run it yourself
+
+This runs the real Gena and GnoSwap contracts on a local chain and plays one full cycle: deposit, price move, agent decision, scoring, payout. No wallet, tokens or API key needed.
+
+You need Node 22 or newer, 4 GB of free memory, and Linux, macOS or Windows with WSL. On Windows, run the two scripts inside WSL; the rest works in either.
+
+```sh
+git clone https://github.com/JohnboscoE/gena && cd gena
+scripts/setup.sh        # once: downloads gno and GnoSwap into ~/gena-lab, about 160 MB
+scripts/local.sh        # starts the chain, leave it running
+```
+
+Then in a second terminal:
+
+```sh
+cd agent
+npm install
+npm run local           # plays the cycle, about 13 minutes because moves are scored for 10
+```
+
+It prints each step and ends with both values and who got paid. The trades and prices are scripted, and the accounts use published test phrases, so never send them real tokens.
+
+To watch it in the web app, put this in `web/.env.local`, then run `npm install` and `npm run dev` in `web`:
+
+```sh
+VITE_RPC=http://localhost:26657
+VITE_CHAIN_ID=dev
+VITE_GNOWEB=http://localhost:8888
+```
+
+The contract's own page is at `http://localhost:8888/r/g1xhl4w693p20cz5mxdlx76mks2vvf74wpd02k25/gena`. The agent uses a fixed policy here unless `agent/.env` has an `AI_KEY`.
 
 ## How it works
 
@@ -31,7 +66,7 @@ You set the limits, and only you can withdraw.
 | `agent` | The AI agent, in TypeScript |
 | `web` | The web app, in React |
 | `lib` | Chain reads and liquidity math shared by the agent and the web app |
-| `scripts` | Deploying, and running everything on a local chain |
+| `scripts` | Setting up and running a local chain, and deploying |
 
 ## The agent
 
@@ -64,19 +99,10 @@ npm run dev
 
 It reads straight from the chain, so there is no server. Owners sign with the [Adena](https://adena.app) wallet.
 
-## Trying it on a local chain
-
-You need gno v1.8.1 (`gno`, `gnokey`, `gnodev` and its source tree) in `~/gena-lab`, with the [GnoSwap contracts](https://github.com/gnoswap-labs/gnoswap) copied into the tree's `examples`.
-
-```sh
-ACCOUNTS="<your address>" scripts/local.sh   # RPC on 26657, gnoweb on 8888
-```
-
-Point the agent at it with `RPC=http://localhost:26657`, and the web app with `VITE_RPC` and `VITE_CHAIN_ID=dev` in `web/.env.local`.
-
 ## Tests
 
 ```sh
+scripts/setup.sh          # once, if you have not run it yet
 realm/check.sh            # lints the contract and runs its 11 tests
 cd agent && npm test      # 11 tests for the agent's math and choices
 ```
@@ -88,4 +114,6 @@ The contract tests cover a move that wins, one that loses, an untouched twin pos
 Built for the Gnome Tavern Hackathon. Testnet only, and not audited.
 
 - **Contract:** submitted to the Onyx testnet (`onyx-1`) at `gno.land/r/g1xhl4w693p20cz5mxdlx76mks2vvf74wpd02k25/gena`, in transaction `IdCbHlhK/sYHs+GuGMaiOSC2ZtW9OSTeKR6boion4RU=`. It is waiting for the network's package approver, so it can't be called there yet.
-- **Full cycle:** run on a local chain with the real GnoSwap contracts. One move won and paid the agent, one lost and paid the owner from the bond. Both were chosen by the fixed policy.
+- **Full cycle:** run on a local chain with the real GnoSwap contracts. Moves chosen by Qwen and by the fixed policy have won and paid the agent, and a fixed-policy move lost and paid the owner from the bond.
+- **Demo page:** the prices and fees are made up and nothing touches a chain. The agent's fixed policy is the same code the real agent runs.
+- **Wallet:** the web app was tested with a stand-in that signs real local transactions. It has not been tested with the Adena extension on Onyx, because the contract is not live there yet.

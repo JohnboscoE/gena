@@ -3,8 +3,9 @@ import { test } from "node:test";
 import { packageAddress, reason } from "../../lib/chain.js";
 import type { Vault } from "../../lib/gena.js";
 import { amounts, liquidityAfter, sizeSwap, swapOut, worth } from "../../lib/math.js";
-import { byRules, decide, fit } from "./decide.js";
+import { decide } from "./decide.js";
 import { options, type Market } from "./options.js";
+import { byRules, fit } from "./rules.js";
 
 const near = (a: number, b: number, tolerance: number) => assert.ok(Math.abs(a - b) <= tolerance, `${a} is not near ${b}`);
 

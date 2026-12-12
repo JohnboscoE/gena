@@ -29,7 +29,7 @@ button, input, select { font: inherit; font-feature-settings: inherit; color: in
 
 /* Header */
 .top .wrap { display: flex; align-items: center; gap: 30px; min-height: 76px; flex-wrap: wrap; padding-block: 12px; }
-.brand { font-weight: 900; font-size: 1.75rem; text-decoration: none; letter-spacing: -0.01em; }
+.brand { display: inline-flex; align-items: center; gap: 9px; font-weight: 900; font-size: 1.75rem; text-decoration: none; letter-spacing: -0.01em; }
 .top nav { display: flex; gap: 24px; margin-right: auto; }
 .top nav a { text-decoration: none; padding: 4px 0; border-bottom: 3px solid transparent; font-weight: 500; }
 .top nav a:hover, .top nav a[aria-current] { border-color: var(--brass); }
@@ -123,6 +123,12 @@ button, input, select { font: inherit; font-feature-settings: inherit; color: in
 .verdict p { flex: 1 1 22em; }
 
 /* App */
+.console { margin-bottom: 34px; }
+.page .console h2 { margin: 0 0 6px; font-weight: 900; }
+.console label { display: block; }
+.console .row { margin-top: 12px; }
+.console .note { margin-bottom: 0; }
+.slider:disabled { opacity: 0.5; cursor: default; }
 .page { padding: 48px 0 88px; min-height: 70vh; }
 .page h1 { font-size: 2.5rem; font-weight: 900; letter-spacing: -0.015em; }
 .page h2 { font-size: 1.5rem; font-weight: 800; margin: 48px 0 16px; }

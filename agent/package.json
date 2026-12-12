@@ -7,6 +7,7 @@
     "start": "tsx --env-file-if-exists=.env src/main.ts",
     "once": "tsx --env-file-if-exists=.env src/main.ts --once",
     "tool": "tsx --env-file-if-exists=.env src/tools.ts",
+    "local": "tsx --env-file-if-exists=.env src/local.ts",
     "test": "tsx --test src/*.test.ts",
     "check": "tsc --noEmit"
   },

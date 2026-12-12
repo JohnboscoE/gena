@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { getAgents, getVault, getVaults, type Move, type Vault } from "../../lib/gena";
-import { NET, realmUrl, useChain, useNow } from "./chain";
+import { NET, WAITING, realmUrl, useChain, useNow } from "./chain";
 import { duration, exact, amount, percent, price, short, signed, symbol, when } from "./format";
 import { priceAt } from "../../lib/math";
 import { Ranges, spanOf } from "./Ranges";
@@ -12,6 +12,7 @@ const unit = (v: Vault) => `${symbol(v.token1)} per ${symbol(v.token0)}`;
 const inRange = (v: Vault) => v.tick >= v.lower && v.tick < v.upper;
 
 export function Notice({ error, children }: { error?: string; children?: React.ReactNode }) {
+  if (error === WAITING) return <p className="note" role="status">{error} Meanwhile, you can <a href="#/demo">try the demo</a>.</p>;
   return <p className={error ? "note wrong" : "note"} role={error ? "alert" : "status"}>{error ?? children}</p>;
 }
 
@@ -64,6 +65,7 @@ export function Positions() {
 export function Position({ id }: { id: string }) {
   const { data: v, error, reload } = useChain(() => getVault(NET, id), `vault/${id}`, 10_000);
   const me = useAddress();
+  const now = useNow();
   const { run, busy, note, failed } = useAction(reload);
   const gone = /no such vault/.test(error ?? "");
   if (!v || gone) {
@@ -74,7 +76,6 @@ export function Position({ id }: { id: string }) {
       </main>
     );
   }
-  const r = v.rules;
   const owner = me === v.owner;
   const call = (func: string, ...args: Call["args"]): Call => ({ pkg: NET.realm, func, args: [v.id, ...args] });
   return (
@@ -84,24 +85,39 @@ export function Position({ id }: { id: string }) {
         {amount(v.value, 2)} {quote(v)} in the {percent(v.fee / 100)} pool, owned by {owner ? "you" : short(v.owner)}.
       </p>
 
+      <PositionBody v={v} now={now} busy={busy} settle={() => run("Settled", call("Settle"))}>
+        {note && <Notice error={failed ? note : undefined}>{note}</Notice>}
+
+        {owner && (
+          <div className="row">
+            <button className="button" disabled={busy} onClick={async () => { if (await run("Withdrawn", call("Withdraw"))) location.hash = "#/positions"; }}>Withdraw position</button>
+            <button className="button quiet" disabled={busy} onClick={() => run(v.paused ? "Resumed" : "Paused", call("SetPaused", !v.paused))}>
+              {v.paused ? "Resume agents" : "Pause agents"}
+            </button>
+          </div>
+        )}
+      </PositionBody>
+      <p className="row"><a href={`${realmUrl}:vault/${v.id}`}>See this position on gnoweb</a></p>
+    </main>
+  );
+}
+
+/** The range, the decisions and the rules. Shared with the demo, which has no chain behind it. */
+export function PositionBody({ v, now, busy = false, settle, children }: {
+  v: Vault; now?: number; busy?: boolean; settle?: () => void; children?: React.ReactNode;
+}) {
+  const r = v.rules;
+  return (
+    <>
       {v.live ? (
-        <Live v={v} m={v.live} settle={() => run("Settled", call("Settle"))} busy={busy} />
+        <Live v={v} m={v.live} now={now} settle={settle} busy={busy} />
       ) : (
         <Ranges
           bars={[{ label: "Current range", lower: v.lower, upper: v.upper, kind: "agent" }]}
           tick={v.tick} span={spanOf(v.lower, v.upper, v.tick)} unit={unit(v)}
         />
       )}
-      {note && <Notice error={failed ? note : undefined}>{note}</Notice>}
-
-      {owner && (
-        <div className="row">
-          <button className="button" disabled={busy} onClick={async () => { if (await run("Withdrawn", call("Withdraw"))) location.hash = "#/positions"; }}>Withdraw position</button>
-          <button className="button quiet" disabled={busy} onClick={() => run(v.paused ? "Resumed" : "Paused", call("SetPaused", !v.paused))}>
-            {v.paused ? "Resume agents" : "Pause agents"}
-          </button>
-        </div>
-      )}
+      {children}
 
       <h2>Decisions</h2>
       {v.history.length === 0 && !v.live && (
@@ -122,13 +138,11 @@ export function Position({ id }: { id: string }) {
         <div><dt>Centre from price</dt><dd>At most {percent(r.maxOffset)}</dd></div>
         <div><dt>Swap slippage</dt><dd>At most {percent(r.slipBps)}</dd></div>
       </dl>
-      <p className="row"><a href={`${realmUrl}:vault/${v.id}`}>See this position on gnoweb</a></p>
-    </main>
+    </>
   );
 }
 
-function Live({ v, m, settle, busy }: { v: Vault; m: Move; settle: () => void; busy: boolean }) {
-  const now = useNow();
+function Live({ v, m, now, settle, busy }: { v: Vault; m: Move; now?: number; settle?: () => void; busy: boolean }) {
   const gap = m.managed - m.alone;
   const left = now === undefined ? undefined : m.endsAt - now;
   const over = left !== undefined && left <= 0;
@@ -151,7 +165,7 @@ function Live({ v, m, settle, busy }: { v: Vault; m: Move; settle: () => void; b
         <div><span>Bond at stake</span><b>{amount(m.bond)} {quote(v)}</b></div>
         <div><span>If settled like this</span><b>{exact(Math.min(Math.abs(gap) * m.shareBps / 10000, gap < 0 ? m.bond : Infinity))} {quote(v)} to the {gap >= 0 ? "agent" : "owner"}</b></div>
       </div>
-      {over && <button className="button main" disabled={busy} onClick={settle}>Settle this move</button>}
+      {over && settle && <button className="button main" disabled={busy} onClick={settle}>Settle this move</button>}
     </section>
   );
 }

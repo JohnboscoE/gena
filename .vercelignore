@@ -1,5 +1,6 @@
 node_modules
-agent
+agent/*
+!agent/src
 realm
 spikes
 scripts

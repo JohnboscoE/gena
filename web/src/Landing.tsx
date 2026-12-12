@@ -17,8 +17,8 @@ export function Landing() {
           against leaving the position alone. Did better? The agent earns a share. Did worse? Its bond pays you.
         </p>
         <div className="actions">
-          <a className="button main" href="#/deposit">Deposit a position</a>
-          <a className="button quiet" href="#/positions">See positions</a>
+          <a className="button main" href="#/demo">Try the demo</a>
+          <a className="button quiet" href="#/deposit">Deposit a position</a>
         </div>
       </Scene>
 

@@ -7,6 +7,7 @@ import "@fontsource/alegreya-sans/800.css";
 import "@fontsource/alegreya-sans/900.css";
 import "./style.css";
 import { CHAIN_NAME, REPO, realmUrl } from "./chain";
+import { Demo } from "./Demo";
 import { Deposit } from "./Deposit";
 import { short } from "./format";
 import { Landing } from "./Landing";
@@ -27,7 +28,7 @@ function useRoute(): string {
   return route;
 }
 
-const LINKS = [["positions", "Positions"], ["agents", "Agents"], ["deposit", "Deposit"]] as const;
+const LINKS = [["demo", "Demo"], ["positions", "Positions"], ["agents", "Agents"], ["deposit", "Deposit"]] as const;
 
 function App() {
   const route = useRoute();
@@ -38,7 +39,7 @@ function App() {
     <>
       <header className="top">
         <div className="wrap">
-          <a className="brand" href="#/">Gena</a>
+          <a className="brand" href="#/"><img src="/logo.svg" alt="" width="34" height="34" />Gena</a>
           <nav aria-label="Main">
             {LINKS.map(([to, label]) => (
               <a key={to} href={`#/${to}`} aria-current={section === to ? "page" : undefined}>{label}</a>
@@ -51,6 +52,7 @@ function App() {
         {problem && !me && <p className="wrap problem" role="alert">{problem}</p>}
       </header>
       {section === "positions" ? (id && /^\d+$/.test(id) ? <Position id={id} /> : <Positions />)
+        : section === "demo" ? <Demo />
         : section === "agents" ? <Agents />
         : section === "deposit" ? <Deposit />
         : <Landing />}

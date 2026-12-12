@@ -19,7 +19,7 @@ export interface Loaded<T> {
   reload: () => void;
 }
 
-const WAITING = `The contract has been submitted to the ${CHAIN_NAME}, but the network has not switched it on yet. This page will work as soon as it does.`;
+export const WAITING = `The contract has been submitted to the ${CHAIN_NAME}, but the network has not switched it on yet. This page will work as soon as it does.`;
 
 /** Until a submitted package is approved, the node answers as if it did not exist. */
 const explain = (e: Error) => (/InvalidPkgPath/.test(e.message) ? WAITING : e.message);
