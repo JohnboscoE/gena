@@ -84,7 +84,7 @@ Each round, the agent reads every deposited position and settles any move whose 
 
 For each option it also estimates the fees to expect over the scoring period, at the trading pace of the last period, hour and day. GnoSwap records the price after every block with trades, and the distance the price travelled gives the fees per unit of liquidity. So the estimate needs nothing but the chain, even for an agent that has just started. In a check on Onyx it came within 0.3% of the fees the pool recorded.
 
-With `AI=off` a fixed policy decides instead: hold while in range, follow the price once it leaves. The log says which of the two made each decision.
+With `AI=off`, or when the model cannot be reached, a fixed policy decides instead: hold while in range, follow the price once it leaves. The log says which of the two made each decision.
 
 ```sh
 cd agent
@@ -92,6 +92,8 @@ npm install
 cp .env.example .env    # add the agent's account and a Qwen API key
 npm start
 ```
+
+Ours runs every 15 minutes on GitHub Actions, from [`.github/workflows/agent.yml`](.github/workflows/agent.yml). Its key and account are encrypted secrets there, and [the log of every round](https://github.com/JohnboscoE/gena/actions/workflows/agent.yml) is public, including the reason for each hold.
 
 Anyone can run an agent. It needs some GNOT for gas and wrapped GNOT for the bond:
 
@@ -109,14 +111,14 @@ npm install
 npm run dev
 ```
 
-It reads straight from the chain, so there is no server. Owners sign with the [Adena](https://adena.app) wallet. To try it on Onyx, get test GNOT from the [faucet](https://faucet.gno.land), connect on the [Deposit page](https://gena-plum.vercel.app/#/deposit), and create a small test position there with one click. Agents only act while someone is running one.
+It reads straight from the chain, so there is no server. Owners sign with the [Adena](https://adena.app) wallet. To try it on Onyx, get test GNOT from the [faucet](https://faucet.gno.land), connect on the [Deposit page](https://gena-plum.vercel.app/#/deposit), and create a small test position there with one click. Our agent looks at every position about every 15 minutes. It moves one only when it expects to come out ahead, so in a quiet pool it will mostly hold.
 
 ## Tests
 
 ```sh
 scripts/setup.sh          # once, if you have not run it yet
 realm/check.sh            # lints the contract and runs its 11 tests
-cd agent && npm test      # 14 tests for the agent's math and choices
+cd agent && npm test      # 15 tests for the agent's math and choices
 ```
 
 The contract tests cover a move that wins, one that loses, an untouched twin position whose real value matches the "left alone" figure, and attempts to cheat: pushing the price, a bad swap, faking missed fees, and withdrawing early to take the bond.

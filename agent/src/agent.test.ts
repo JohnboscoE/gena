@@ -116,7 +116,19 @@ test("the model can only pick an option it was given", async (t) => {
   assert.equal((await decide(v, m, choices)).option, null);
 
   answer({ choice: "99", reason: "Trust me." });
-  await assert.rejects(decide(v, m, choices), /unknown option/);
+  assert.equal((await decide(v, m, choices)).by, "rules");
+});
+
+test("the fixed policy takes over when the model cannot be reached", async (t) => {
+  const v = vault();
+  const m = market();
+  process.env.AI_KEY = "test";
+  delete process.env.AI;
+  t.mock.method(console, "log", () => {});
+  t.mock.method(globalThis, "fetch", async () => new Response("quota used up", { status: 429 }));
+  assert.deepEqual(await decide(v, m, options(v, m)), byRules(v, m, options(v, m)));
+  delete process.env.AI_KEY;
+  await assert.rejects(decide(v, m, options(v, m)), /AI_KEY/, "a missing key is a setup mistake");
 });
 
 test("the price path is read back from the pool's records", () => {

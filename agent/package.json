@@ -6,6 +6,7 @@
   "scripts": {
     "start": "tsx --env-file-if-exists=.env src/main.ts",
     "once": "tsx --env-file-if-exists=.env src/main.ts --once",
+    "round": "tsx --env-file-if-exists=.env src/hosted.ts",
     "tool": "tsx --env-file-if-exists=.env src/tools.ts",
     "local": "tsx --env-file-if-exists=.env src/local.ts",
     "test": "tsx --test src/*.test.ts",

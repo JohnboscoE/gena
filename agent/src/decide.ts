@@ -27,7 +27,13 @@ Answer in JSON: {"choice": an option id or "hold", "reason": your sentence}.`;
 export async function decide(v: Vault, m: Market, choices: Option[]): Promise<Decision> {
   if (choices.length === 0) return { option: null, reason: "the owner's rules leave no other range", by: "rules" };
   if (process.env.AI === "off") return byRules(v, m, choices);
-  return askModel(v, m, choices);
+  if (!process.env.AI_KEY) throw new Error("set AI_KEY to the model's API key, or AI=off to decide without a model");
+  try {
+    return await askModel(v, m, choices);
+  } catch (e) {
+    console.log(`#${v.id} no usable answer from ${MODEL}, using the fixed policy:`, (e as Error).message);
+    return byRules(v, m, choices);
+  }
 }
 
 async function askModel(v: Vault, m: Market, choices: Option[]): Promise<Decision> {
@@ -68,11 +74,10 @@ async function askModel(v: Vault, m: Market, choices: Option[]): Promise<Decisio
 }
 
 async function ask(input: string, schema: object): Promise<unknown> {
-  if (!process.env.AI_KEY) throw new Error("set AI_KEY to the model's API key, or AI=off to decide without a model");
   const res = await fetch(`${AI_URL}/chat/completions`, {
     method: "POST",
     headers: { authorization: `Bearer ${process.env.AI_KEY}`, "content-type": "application/json" },
-    signal: AbortSignal.timeout(180_000),
+    signal: AbortSignal.timeout(120_000),
     body: JSON.stringify({
       model: MODEL,
       reasoning_effort: "low", // at full effort Qwen takes minutes, and the price moves on

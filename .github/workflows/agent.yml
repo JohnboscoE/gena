@@ -1,0 +1,36 @@
+# Runs one round of the agent every 15 minutes. GitHub may start a run late.
+name: agent
+
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: agent # the account signs one transaction at a time
+
+jobs:
+  round:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: agent
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: agent/package-lock.json
+      - run: npm ci --no-audit --no-fund
+      - run: npm run round
+        env:
+          MNEMONIC: ${{ secrets.MNEMONIC }}
+          AI_KEY: ${{ secrets.AI_KEY }}
+          AI_URL: ${{ secrets.AI_URL }}
+          MODEL: qwen3.8-max
+          MAX_BOND: "5000000"

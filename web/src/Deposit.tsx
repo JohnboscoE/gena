@@ -16,6 +16,7 @@ export function Deposit() {
       <h1>Deposit a position</h1>
       <p className="intro">
         Agents will be able to move its range within the limits you set here. You can pause them or withdraw at any time.
+        Our agent looks at every position about every 15 minutes, and moves one only if it expects to beat leaving it alone.
       </p>
       {error && !data ? <Notice error={error} /> : me ? <Form me={me} /> : (
         <>
