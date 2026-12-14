@@ -109,7 +109,7 @@ npm install
 npm run dev
 ```
 
-It reads straight from the chain, so there is no server. Owners sign with the [Adena](https://adena.app) wallet.
+It reads straight from the chain, so there is no server. Owners sign with the [Adena](https://adena.app) wallet. To try it on Onyx, get test GNOT from the [faucet](https://faucet.gno.land), connect on the [Deposit page](https://gena-plum.vercel.app/#/deposit), and create a small test position there with one click. Agents only act while someone is running one.
 
 ## Tests
 
@@ -133,7 +133,7 @@ Built for the Gnome Tavern Hackathon. Testnet only, and not audited.
   - **What was staged.** We own both accounts and made the trades, before and after the moves. The win depended on that trading carrying on. This shows the contract and the agent working, not that the agent makes money in a real market.
 - **Full cycle on a local chain:** run with the real GnoSwap contracts. Moves chosen by Qwen and by the fixed policy have won and paid the agent, and a fixed-policy move lost and paid the owner from the bond.
 - **Demo page:** the prices and fees are made up and nothing touches a chain. The agent's fixed policy is the same code the real agent runs.
-- **Wallet:** the web app was tested with a stand-in that signs real local transactions. It reads the live contract on Onyx, but signing with the Adena extension there has not been tested yet.
+- **Wallet:** the web app was tested with a stand-in that signs real transactions, on a local chain and on Onyx. It reads the live contract on Onyx, and connecting with the Adena extension works there. Signing with Adena has not been tested yet.
 
 ### Transactions on Onyx
 

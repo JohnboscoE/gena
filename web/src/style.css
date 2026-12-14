@@ -30,6 +30,7 @@ button, input, select { font: inherit; font-feature-settings: inherit; color: in
 /* Header */
 .top .wrap { display: flex; align-items: center; gap: 30px; min-height: 76px; flex-wrap: wrap; padding-block: 12px; }
 .brand { display: inline-flex; align-items: center; gap: 9px; font-weight: 900; font-size: 1.75rem; text-decoration: none; letter-spacing: -0.01em; }
+.me { display: inline-flex; align-items: center; gap: 12px; }
 .top nav { display: flex; gap: 24px; margin-right: auto; }
 .top nav a { text-decoration: none; padding: 4px 0; border-bottom: 3px solid transparent; font-weight: 500; }
 .top nav a:hover, .top nav a[aria-current] { border-color: var(--brass); }

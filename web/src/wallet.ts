@@ -25,6 +25,7 @@ export interface Call {
   pkg: string;
   func: string;
   args: (string | number | boolean)[];
+  send?: number; // ugnot
 }
 
 let address = "";
@@ -67,11 +68,14 @@ export async function connect(): Promise<string> {
   }
   if (!watching) {
     watching = true;
-    a.On("changedAccount", setAddress);
+    a.On("changedAccount", (next) => address && setAddress(next)); // not after disconnecting
   }
   setAddress(account.address);
   return account.address;
 }
+
+/** Forgets the account here. Adena keeps the site on its own list until the user removes it there. */
+export const disconnect = () => setAddress("");
 
 /** Sends the calls as one transaction and returns its hash. */
 export async function send(...calls: Call[]): Promise<string> {
@@ -80,7 +84,7 @@ export async function send(...calls: Call[]): Promise<string> {
     await adena().DoContract({
       messages: calls.map((c) => ({
         type: "/vm.m_call",
-        value: { caller, send: "", pkg_path: c.pkg, func: c.func, args: c.args.map(String) },
+        value: { caller, send: c.send ? `${c.send}ugnot` : "", pkg_path: c.pkg, func: c.func, args: c.args.map(String) },
       })),
     }),
   );

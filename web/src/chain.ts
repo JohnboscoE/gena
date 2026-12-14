@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { chainTime, evaluate, packageAddress, type Network } from "../../lib/chain";
+import { chainTime, evaluate, packageAddress, type Network, type Value } from "../../lib/chain";
 
 const env = import.meta.env;
 
@@ -11,6 +11,8 @@ export const CHAIN_ID: string = env.VITE_CHAIN_ID ?? "onyx-1";
 export const CHAIN_NAME: string = env.VITE_CHAIN_NAME ?? "Onyx testnet";
 export const GNOWEB: string = env.VITE_GNOWEB ?? "https://onyx.testnets.gno.land";
 export const REPO: string = env.VITE_REPO ?? "https://github.com/JohnboscoE/gena";
+export const GNOSWAP: string = env.VITE_GNOSWAP ?? "https://onyx.gnoswap.io";
+export const FAUCET: string = env.VITE_FAUCET ?? "https://faucet.gno.land";
 export const realmUrl = GNOWEB + NET.realm.replace("gno.land", "");
 
 export interface Loaded<T> {
@@ -57,18 +59,14 @@ export function useNow(): number | undefined {
 
 const GNFT = "gno.land/r/gnoswap/gnft";
 
-/** GnoSwap positions an address holds. There is no index on-chain, so each one is looked up. */
+/** GnoSwap positions an address holds. There is no index on-chain, so every id is checked, in one request. */
 export async function positionsOf(owner: string): Promise<string[]> {
+  if (!/^g1[a-z0-9]{38}$/.test(owner)) throw new Error("not a Gno address");
   const [supply] = await evaluate(NET.rpc, GNFT, "TotalSupply()");
-  const ids = Array.from({ length: Number(supply) + 60 }, (_, i) => String(i + 1)); // burned ids leave gaps
-  const mine: string[] = [];
-  for (let i = 0; i < ids.length; i += 12) {
-    const owners = await Promise.all(
-      ids.slice(i, i + 12).map((id) => evaluate(NET.rpc, GNFT, `MustOwnerOf("${id}")`).then((r) => r[0], () => null)),
-    );
-    owners.forEach((o, j) => o === owner && mine.push(ids[i + j]));
-  }
-  return mine;
+  const checks = Array.from({ length: Number(supply) + 60 }, (_, i) => // burned ids leave gaps
+    `if a, e := OwnerOf("${i + 1}"); e == nil && a == "${owner}" { out = append(out, "${i + 1}") }; `);
+  const [mine] = await evaluate(NET.rpc, GNFT, `func() []string { out := []string{}; ${checks.join("")}return out }()`);
+  return ((mine as Value[]) ?? []).map(String);
 }
 
 export const realmAddress = packageAddress(NET.realm);

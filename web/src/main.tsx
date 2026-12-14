@@ -12,7 +12,7 @@ import { Deposit } from "./Deposit";
 import { short } from "./format";
 import { Landing } from "./Landing";
 import { Agents, Position, Positions } from "./Positions";
-import { connect, useAddress } from "./wallet";
+import { connect, disconnect, useAddress } from "./wallet";
 
 function useRoute(): string {
   const read = () => location.hash.replace(/^#\/?/, "");
@@ -45,7 +45,9 @@ function App() {
               <a key={to} href={`#/${to}`} aria-current={section === to ? "page" : undefined}>{label}</a>
             ))}
           </nav>
-          {me ? <span title={me}>{short(me)}</span> : (
+          {me ? (
+            <span className="me"><span title={me}>{short(me)}</span><button className="button quiet" onClick={disconnect}>Disconnect</button></span>
+          ) : (
             <button className="button quiet" onClick={() => connect().then(() => setProblem(""), (e) => setProblem(e.message))}>Connect Adena</button>
           )}
         </div>
