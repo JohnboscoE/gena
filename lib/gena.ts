@@ -149,6 +149,36 @@ export async function averageTick(net: Network, poolKey: string, seconds: number
   }
 }
 
+/** A stretch of time during which the pool's price did not change. */
+export interface Stay {
+  from: number; // unix seconds
+  tick: number;
+}
+
+/**
+ * The price after each block that had trades, oldest first, as far back as the
+ * pool remembers. GnoSwap records the time and the running sum of ticks, so
+ * the tick between two records is the difference of the sums over the time.
+ */
+export async function pricePath(net: Network, poolKey: string, tick: number): Promise<Stay[]> {
+  const [flat] = await evaluate(net.rpc, POOL,
+    `func() []int64 { out := []int64{}; n := GetSlot0("${poolKey}").observationCardinality; ` +
+    `for i := uint16(0); i < n; i++ { o, err := GetObservationAt("${poolKey}", i); ` +
+    `if err == nil && o.Initialized() { out = append(out, o.BlockTimestamp(), o.TickCumulative()) } }; return out }()`);
+  return readPath(((flat as Value[]) ?? []).map(num), tick);
+}
+
+/** Turns time and tick-sum pairs, in any order, into the price path. */
+export function readPath(flat: number[], tick: number): Stay[] {
+  const records: [number, number][] = [];
+  for (let i = 0; i < flat.length; i += 2) records.push([flat[i], flat[i + 1]]);
+  records.sort((a, b) => a[0] - b[0]);
+  return records.map(([from, sum], i) => {
+    const next = records[i + 1];
+    return { from, tick: next ? Math.round((next[1] - sum) / (next[0] - from)) : tick };
+  });
+}
+
 export async function poolState(net: Network, poolKey: string) {
   const [[tick], [liquidity], [spacing]] = await Promise.all([
     evaluate(net.rpc, POOL, `GetSlot0Tick("${poolKey}")`),

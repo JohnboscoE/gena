@@ -1,7 +1,7 @@
 // The agent. It watches every vault, settles finished moves, and makes new
 // ones when it expects to beat doing nothing.
 
-import { averageTick, getBond, getVaults, poolState, type Vault } from "../../lib/gena.js";
+import { averageTick, getBond, getVaults, poolState, pricePath, type Vault } from "../../lib/gena.js";
 import { chainTime } from "../../lib/chain.js";
 import { decide } from "./decide.js";
 import { inRange, options, type Market } from "./options.js";
@@ -16,23 +16,24 @@ const LOOKBACK = [60, 300, 1800, 3600, 21600, 86400];
 const log = (id: string, ...text: unknown[]) => console.log(new Date().toISOString().slice(11, 19), `#${id}`, ...text);
 
 // What each vault looked like when the agent last chose to hold. It is asked
-// again only once something has changed.
-const held = new Map<string, { tick: number; inRange: boolean; rev: number; moves: number }>();
+// again once something has changed, or after a while, as trading may have picked up.
+const held = new Map<string, { tick: number; inRange: boolean; rev: number; moves: number; at: number }>();
 
-async function market(v: Vault): Promise<Market> {
+async function market(v: Vault, now: number): Promise<Market> {
   const [pool, ...past] = await Promise.all([
     poolState(NET, v.poolKey),
     ...LOOKBACK.map(async (seconds) => ({ seconds, tick: await averageTick(NET, v.poolKey, seconds) })),
   ]);
   const known = past.filter((p): p is { seconds: number; tick: number } => p.tick !== null);
   if (known[0]?.seconds !== LOOKBACK[0]) throw new Error("the pool has no price history yet");
-  return { tick: pool.tick, average: known[0].tick, liquidity: Number(pool.liquidity), spacing: pool.spacing, past: known };
+  const path = await pricePath(NET, v.poolKey, pool.tick);
+  return { tick: pool.tick, average: known[0].tick, liquidity: Number(pool.liquidity), spacing: pool.spacing, past: known, path, now };
 }
 
-function unchanged(v: Vault): boolean {
+function unchanged(v: Vault, now: number): boolean {
   const last = held.get(v.id);
   return (
-    last !== undefined && last.rev === v.rules.rev && last.moves === v.moveCount &&
+    last !== undefined && now - last.at < Math.min(v.rules.periodSec, 3600) && last.rev === v.rules.rev && last.moves === v.moveCount &&
     last.inRange === inRange(v) && Math.abs(last.tick - v.tick) < (v.upper - v.lower) / 10
   );
 }
@@ -63,9 +64,9 @@ async function tend(w: Wallet, v: Vault, now: number): Promise<void> {
     log(v.id, "settled", hash);
     return;
   }
-  if (v.paused || (v.rules.agent && v.rules.agent !== w.address) || unchanged(v)) return;
+  if (v.paused || (v.rules.agent && v.rules.agent !== w.address) || unchanged(v, now)) return;
 
-  const m = await market(v);
+  const m = await market(v, now);
   if (Math.abs(m.tick - m.average) > MAX_DEVIATION) {
     log(v.id, `waiting: price is ${Math.abs(m.tick - m.average)} ticks from its one-minute average`);
     return;
@@ -74,7 +75,7 @@ async function tend(w: Wallet, v: Vault, now: number): Promise<void> {
   const o = choice.option;
   if (!o) {
     log(v.id, `holding (${choice.by}): ${choice.reason}`);
-    held.set(v.id, { tick: v.tick, inRange: inRange(v), rev: v.rules.rev, moves: v.moveCount });
+    held.set(v.id, { tick: v.tick, inRange: inRange(v), rev: v.rules.rev, moves: v.moveCount, at: now });
     return;
   }
   if (!(await ensureBond(w, v))) return;

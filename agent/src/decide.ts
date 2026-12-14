@@ -1,7 +1,7 @@
 // Chooses whether to move and where to.
 
 import type { Vault } from "../../lib/gena.js";
-import { inRange, type Market, type Option } from "./options.js";
+import { expectedFees, inRange, type Market, type Option } from "./options.js";
 import { byRules, fit, type Decision } from "./rules.js";
 
 const MODEL = process.env.MODEL || "qwen3.8-max";
@@ -14,7 +14,8 @@ Your pay depends only on one comparison. If you move the range, a contract score
 
 Things that decide the score:
 - A position earns trading fees only while the price is inside its range. A narrower range earns more per trade but the price leaves it sooner.
-- A move starts behind by its swap cost. It has to earn that back within the scoring period.
+- A move starts behind by its swap cost, costBps. It has to earn that back within the scoring period.
+- feesBps estimates what each range would earn in fees over the scoring period, at the pace of trading in the last scoring period, the last hour and the last day. Compare it with costBps plus what the untouched position would earn. If the fees do not cover that at a pace you can defend, hold.
 - Once the price is outside the old range, the old position earns nothing, so a new range around the price can win on fees alone.
 - A wider option with little swap cost is safer when the price has been travelling.
 - If the price comes back into the old range, the untouched position does well and a move that sold at the bottom does badly.
@@ -37,6 +38,7 @@ async function askModel(v: Vault, m: Market, choices: Option[]): Promise<Decisio
       priceTick: m.tick,
       inRange: inRange(v),
       poolFeePercent: v.fee / 10000,
+      feesBpsIfLeftAlone: inRange(v) ? expectedFees(v, m, Number(v.liquidity)) : { atLastPeriodsPace: 0, atLastHoursPace: 0, atLastDaysPace: 0 },
       shareOfActiveLiquidityPercent: inRange(v) ? Number(((Number(v.liquidity) / m.liquidity) * 100).toFixed(1)) : 0,
     },
     scoringPeriodMinutes: v.rules.periodSec / 60,
@@ -47,7 +49,7 @@ async function askModel(v: Vault, m: Market, choices: Option[]): Promise<Decisio
       from: [h.oldLower, h.oldUpper], to: [h.newLower, h.newUpper], outcome: h.outcome,
       scorePercent: Number((((h.managed - h.alone) / h.alone) * 100).toFixed(3)),
     })),
-    notes: "One tick is 0.01% of price. feePower is fees per unit of trading in range, relative to the current range. Whatever is not invested goes back to the owner and earns nothing.",
+    notes: "One tick is 0.01% of price. feePower is fees per unit of trading in range, relative to the current range. Whatever is not invested goes back to the owner and earns nothing. feesBps and costBps are hundredths of a percent of the position.",
   };
 
   const answer = await ask(JSON.stringify(input), {

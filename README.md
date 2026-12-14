@@ -82,6 +82,8 @@ The contract's own page is at `http://localhost:8888/r/g1xhl4w693p20cz5mxdlx76mk
 
 Each round, the agent reads every deposited position and settles any move whose time is up. For the others it works out which ranges the owner's rules allow, what each would cost and how much of the position it would put to work. An AI model, Qwen by default, then picks one of those options or holds, and writes the reason that goes on-chain. It can only choose from that list, and the contract checks the rules again.
 
+For each option it also estimates the fees to expect over the scoring period, at the trading pace of the last period, hour and day. GnoSwap records the price after every block with trades, and the distance the price travelled gives the fees per unit of liquidity. So the estimate needs nothing but the chain, even for an agent that has just started. In a check on Onyx it came within 0.3% of the fees the pool recorded.
+
 With `AI=off` a fixed policy decides instead: hold while in range, follow the price once it leaves. The log says which of the two made each decision.
 
 ```sh
@@ -114,7 +116,7 @@ It reads straight from the chain, so there is no server. Owners sign with the [A
 ```sh
 scripts/setup.sh          # once, if you have not run it yet
 realm/check.sh            # lints the contract and runs its 11 tests
-cd agent && npm test      # 11 tests for the agent's math and choices
+cd agent && npm test      # 14 tests for the agent's math and choices
 ```
 
 The contract tests cover a move that wins, one that loses, an untouched twin position whose real value matches the "left alone" figure, and attempts to cheat: pushing the price, a bad swap, faking missed fees, and withdrawing early to take the bond.
@@ -124,17 +126,23 @@ The contract tests cover a move that wins, one that loses, an untouched twin pos
 Built for the Gnome Tavern Hackathon. Testnet only, and not audited.
 
 - **Contract:** live on the Onyx testnet (`onyx-1`) at [`gno.land/r/g1xhl4w693p20cz5mxdlx76mks2vvf74wpd02k25/gena`](https://onyx.testnets.gno.land/r/g1xhl4w693p20cz5mxdlx76mks2vvf74wpd02k25/gena).
-- **Full cycle on Onyx:** done on 14 December 2026 with [position 34](https://gena-plum.vercel.app/#/positions/34), a real GnoSwap position. The price left its range, Qwen held at first because moving cost too much, then moved it when asked again. The move did 0.47% worse than doing nothing, so the contract paid the owner 0.002898 GNOT from the agent's bond. We own both accounts and made the trades that moved the price.
+- **Two full cycles on Onyx:** run on 14 December 2026 with [position 34](https://gena-plum.vercel.app/#/positions/34), a real GnoSwap position. Qwen made every decision.
+  - **Cycle 1, lost.** The price left its range and the agent moved it, 0.47% worse than doing nothing. The contract paid the owner 0.002898 GNOT from the bond. The agent had no way to see that the pool was too quiet to repay the move, so we gave it the fee estimate described above.
+  - **Held twice.** With the estimate it declined to move, once in the quiet pool and once after a short burst of trades. We then added the last-hour pace to the estimate.
+  - **Cycle 2, won.** With steadier trading it narrowed the range and finished 0.48% ahead. The contract paid it 0.002988 GNOT.
+  - **What was staged.** We own both accounts and made the trades, before and after the moves. The win depended on that trading carrying on. This shows the contract and the agent working, not that the agent makes money in a real market.
 - **Full cycle on a local chain:** run with the real GnoSwap contracts. Moves chosen by Qwen and by the fixed policy have won and paid the agent, and a fixed-policy move lost and paid the owner from the bond.
 - **Demo page:** the prices and fees are made up and nothing touches a chain. The agent's fixed policy is the same code the real agent runs.
 - **Wallet:** the web app was tested with a stand-in that signs real local transactions. It reads the live contract on Onyx, but signing with the Adena extension there has not been tested yet.
 
 ### Transactions on Onyx
 
-| Step | Transaction |
-|---|---|
-| Open a GnoSwap position | `F845B0A405D8BEAE57FFB23C25A968C1C8739D0086B983CEAB2F72768A2FE7F6` |
-| Deposit it into Gena | `FA094914F8BF4803D7740A7DAAA03D80514A5C7CA1A1CB3B26D496508F77540F` |
-| Agent posts its bond | `A69DE7F4285C0BAF792560D3FD4F540C6DE0040BB0C3953EDBD4C0C4E63D1235` |
-| Agent moves the range | `28D24B63CCC079C6EFA200E24CC9D5B4689408A68EB2725C600C56A519FBF16F` |
-| Settle, the owner is paid | `85DCCE51D131E1A294432A5774788295713A69C313D444D2AA2D062E49119C2A` |
+| Cycle | Step | Transaction |
+|---|---|---|
+| | Open a GnoSwap position | `F845B0A405D8BEAE57FFB23C25A968C1C8739D0086B983CEAB2F72768A2FE7F6` |
+| | Deposit it into Gena | `FA094914F8BF4803D7740A7DAAA03D80514A5C7CA1A1CB3B26D496508F77540F` |
+| 1 | Agent posts its bond | `A69DE7F4285C0BAF792560D3FD4F540C6DE0040BB0C3953EDBD4C0C4E63D1235` |
+| 1 | Agent moves the range | `28D24B63CCC079C6EFA200E24CC9D5B4689408A68EB2725C600C56A519FBF16F` |
+| 1 | Settle, the owner is paid | `85DCCE51D131E1A294432A5774788295713A69C313D444D2AA2D062E49119C2A` |
+| 2 | Agent moves the range | `8294B1EEB3C4CE7B64ECB2BC7E7197B0FC2D5316698847DA44CB10A3E241D15C` |
+| 2 | Settle, the agent is paid | `282B7AF446BC11E4D7FBFA8C1F7389199B65FF2CAC4EC717927729CCDCAE4D00` |

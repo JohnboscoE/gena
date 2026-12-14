@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { packageAddress, reason } from "../../lib/chain.js";
-import type { Vault } from "../../lib/gena.js";
+import { readPath, type Vault } from "../../lib/gena.js";
 import { amounts, liquidityAfter, sizeSwap, swapOut, worth } from "../../lib/math.js";
 import { decide } from "./decide.js";
-import { options, type Market } from "./options.js";
+import { feesAtPace, options, type Market } from "./options.js";
 import { byRules, fit } from "./rules.js";
 
 const near = (a: number, b: number, tolerance: number) => assert.ok(Math.abs(a - b) <= tolerance, `${a} is not near ${b}`);
@@ -117,4 +117,31 @@ test("the model can only pick an option it was given", async (t) => {
 
   answer({ choice: "99", reason: "Trust me." });
   await assert.rejects(decide(v, m, choices), /unknown option/);
+});
+
+test("the price path is read back from the pool's records", () => {
+  // Tick 100 for 10 s, then -50 for 20 s, then 30 until now. Records can wrap around.
+  assert.deepEqual(readPath([1030, 0, 1000, 0, 1010, 1000], 30), [
+    { from: 1000, tick: 100 }, { from: 1010, tick: -50 }, { from: 1030, tick: 30 },
+  ]);
+  assert.deepEqual(readPath([], 30), []);
+});
+
+test("the fee estimate matches what a trade pays", () => {
+  const down = swapOut(true, 5e7, 0, 1e9, 0.01); // pays 5e5 in fees to a pool of 1e9
+  const path = [{ from: 1000, tick: 0 }, { from: 1300, tick: down.endTick }];
+  const v = vault({ tick: down.endTick, liquidity: 1n }); // out of the way
+  const m = market({ tick: down.endTick, liquidity: 9e8, path, now: 1600 });
+  near(feesAtPace(v, { ...m, liquidity: 1e9 }, 1, 600)! * 1e9, 5e5, 5e3);
+  // Splitting the same trade with 1e8 of new liquidity earns it a tenth.
+  near(feesAtPace(v, { ...m, liquidity: 1e9 }, 1e9 / 9, 600)!, 5e4, 1e3);
+  // Half the time at the same trading is twice the pace.
+  near(feesAtPace(v, { ...m, liquidity: 1e9 }, 1, 400)! * 1e9, 5e5 * 1.5, 1e4);
+});
+
+test("a quiet pool promises no fees", () => {
+  const v = vault({ tick: 0 });
+  const quiet = market({ tick: 0, average: 0, path: [{ from: 1000, tick: 0 }], now: 5000 });
+  for (const o of options(v, quiet)) assert.deepEqual(o.feesBps, { atLastPeriodsPace: 0, atLastHoursPace: 0, atLastDaysPace: 0 });
+  assert.equal(options(v, market({ tick: 0, average: 0 }))[0].feesBps, undefined);
 });

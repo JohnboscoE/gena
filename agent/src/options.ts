@@ -1,8 +1,8 @@
 // Works out which moves a vault's rules allow and what each would do.
 // The AI picks among these, so it can never ask for something out of bounds.
 
-import type { Vault } from "../../lib/gena.js";
-import { amounts, liquidityAfter, sizeSwap, worth } from "../../lib/math.js";
+import type { Stay, Vault } from "../../lib/gena.js";
+import { amounts, liquidityAfter, sizeSwap, sqrtAt, worth } from "../../lib/math.js";
 
 export interface Market {
   tick: number;
@@ -10,6 +10,15 @@ export interface Market {
   liquidity: number; // active in the pool, this position included
   spacing: number;
   past: { seconds: number; tick: number }[]; // average tick over the last N seconds
+  path?: Stay[]; // price after each block with trades
+  now?: number; // chain time
+}
+
+/** Fees a range would collect over one scoring period, in basis points of the position. */
+export interface Fees {
+  atLastPeriodsPace: number;
+  atLastHoursPace: number;
+  atLastDaysPace: number;
 }
 
 export interface Option {
@@ -22,6 +31,8 @@ export interface Option {
   feePower: number;
   /** What the swap loses right away, in basis points of the position. */
   costBps: number;
+  /** What its fees would come to if trading carries on as it has. Missing when the pool has no record. */
+  feesBps?: Fees;
   /** How much of the position goes into the range. The rest goes back to the owner and earns nothing. */
   investedPercent: number;
   /** How far the price can travel from here before leaving the range. */
@@ -57,6 +68,7 @@ export function options(v: Vault, m: Market): Option[] {
       amountIn: swap.amountIn,
       feePower: round(liquidity / own, 2),
       costBps: round((lost / total) * 10000, 1),
+      feesBps: expectedFees(v, m, liquidity),
       investedPercent: Math.min(100, Math.round((used / (total - lost)) * 100)),
       roomDown: m.tick - lower,
       roomUp: upper - m.tick,
@@ -84,6 +96,44 @@ export function options(v: Vault, m: Market): Option[] {
     if (fullest && fullest !== centred && fullest.feePower > 1.2 * (centred?.feePower ?? 0)) found.push(fullest);
   }
   return found;
+}
+
+/**
+ * Fees earned over one scoring period by `liquidity` in a range around the
+ * price, if trading keeps the pace of the last `seconds`.
+ *
+ * Moving the price takes a set amount of tokens per unit of liquidity, so the
+ * distance it travelled gives the trading, and so the fees. Trades that cancel
+ * out within one block are not seen, which makes this a low estimate.
+ */
+export function feesAtPace(v: Vault, m: Market, liquidity: number, seconds: number): number | undefined {
+  if (!m.path?.length || !m.now) return undefined;
+  const since = Math.max(m.now - seconds, m.path[0].from);
+  const covered = Math.max(m.now - since, 60);
+  let [sold0, sold1] = [0, 0]; // per unit of liquidity
+  for (let i = 1; i < m.path.length; i++) {
+    if (m.path[i].from <= since) continue;
+    const [a, b] = [sqrtAt(m.path[i - 1].tick), sqrtAt(m.path[i].tick)];
+    if (b < a) sold0 += 1 / b - 1 / a;
+    else sold1 += b - a;
+  }
+  const own = inRange(v) ? Number(v.liquidity) : 0;
+  const shared = m.liquidity / (m.liquidity - own + liquidity); // the same trades, split with the new liquidity
+  const fee = v.fee / 1e6;
+  const perUnit = (fee / (1 - fee)) * shared * (v.rules.periodSec / covered);
+  return worth(sold0 * liquidity * perUnit, sold1 * liquidity * perUnit, m.tick, v.rules.quoteIs0);
+}
+
+/** The same in basis points of the position, at three paces. */
+export function expectedFees(v: Vault, m: Market, liquidity: number): Fees | undefined {
+  const total = worth(...amounts(Number(v.liquidity), v.lower, v.upper, m.tick), m.tick, v.rules.quoteIs0);
+  const bps = (seconds: number) => {
+    const fees = feesAtPace(v, m, liquidity, seconds);
+    return fees === undefined ? undefined : round((fees / total) * 10000, 1);
+  };
+  const [atLastPeriodsPace, atLastHoursPace, atLastDaysPace] = [bps(v.rules.periodSec), bps(3600), bps(86400)];
+  if (atLastPeriodsPace === undefined || atLastHoursPace === undefined || atLastDaysPace === undefined) return undefined;
+  return { atLastPeriodsPace, atLastHoursPace, atLastDaysPace };
 }
 
 /** Largest distance between the current price and its past averages, in ticks. */
