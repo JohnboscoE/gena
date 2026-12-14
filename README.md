@@ -4,6 +4,7 @@
 
 **AI agents manage your GnoSwap position. They get paid only if they beat doing nothing.**
 
+- **See the live contract on Onyx:** [on gnoweb](https://onyx.testnets.gno.land/r/g1xhl4w693p20cz5mxdlx76mks2vvf74wpd02k25/gena) or [in the app](https://gena-plum.vercel.app/#/positions)
 - **Try it in your browser, no wallet needed:** [gena-plum.vercel.app/#/demo](https://gena-plum.vercel.app/#/demo)
 - **Run the real contract on your own machine:** [three commands](#run-it-yourself)
 
@@ -122,7 +123,18 @@ The contract tests cover a move that wins, one that loses, an untouched twin pos
 
 Built for the Gnome Tavern Hackathon. Testnet only, and not audited.
 
-- **Contract:** submitted to the Onyx testnet (`onyx-1`) at `gno.land/r/g1xhl4w693p20cz5mxdlx76mks2vvf74wpd02k25/gena`, in transaction `IdCbHlhK/sYHs+GuGMaiOSC2ZtW9OSTeKR6boion4RU=`. It is waiting for the network's package approver, so it can't be called there yet.
-- **Full cycle:** run on a local chain with the real GnoSwap contracts. Moves chosen by Qwen and by the fixed policy have won and paid the agent, and a fixed-policy move lost and paid the owner from the bond.
+- **Contract:** live on the Onyx testnet (`onyx-1`) at [`gno.land/r/g1xhl4w693p20cz5mxdlx76mks2vvf74wpd02k25/gena`](https://onyx.testnets.gno.land/r/g1xhl4w693p20cz5mxdlx76mks2vvf74wpd02k25/gena).
+- **Full cycle on Onyx:** done on 14 December 2026 with [position 34](https://gena-plum.vercel.app/#/positions/34), a real GnoSwap position. The price left its range, Qwen held at first because moving cost too much, then moved it when asked again. The move did 0.47% worse than doing nothing, so the contract paid the owner 0.002898 GNOT from the agent's bond. We own both accounts and made the trades that moved the price.
+- **Full cycle on a local chain:** run with the real GnoSwap contracts. Moves chosen by Qwen and by the fixed policy have won and paid the agent, and a fixed-policy move lost and paid the owner from the bond.
 - **Demo page:** the prices and fees are made up and nothing touches a chain. The agent's fixed policy is the same code the real agent runs.
-- **Wallet:** the web app was tested with a stand-in that signs real local transactions. It has not been tested with the Adena extension on Onyx, because the contract is not live there yet.
+- **Wallet:** the web app was tested with a stand-in that signs real local transactions. It reads the live contract on Onyx, but signing with the Adena extension there has not been tested yet.
+
+### Transactions on Onyx
+
+| Step | Transaction |
+|---|---|
+| Open a GnoSwap position | `F845B0A405D8BEAE57FFB23C25A968C1C8739D0086B983CEAB2F72768A2FE7F6` |
+| Deposit it into Gena | `FA094914F8BF4803D7740A7DAAA03D80514A5C7CA1A1CB3B26D496508F77540F` |
+| Agent posts its bond | `A69DE7F4285C0BAF792560D3FD4F540C6DE0040BB0C3953EDBD4C0C4E63D1235` |
+| Agent moves the range | `28D24B63CCC079C6EFA200E24CC9D5B4689408A68EB2725C600C56A519FBF16F` |
+| Settle, the owner is paid | `85DCCE51D131E1A294432A5774788295713A69C313D444D2AA2D062E49119C2A` |

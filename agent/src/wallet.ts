@@ -12,7 +12,8 @@ export interface Call {
   send?: number; // ugnot
 }
 
-const MAX_GAS = 2_000_000_000n;
+// Simulating needs the fee for this much gas in the account. A move uses about 340 million.
+const MAX_GAS = 800_000_000n;
 
 export class Wallet {
   private constructor(
