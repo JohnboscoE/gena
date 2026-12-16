@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { getAgents } from "../../lib/gena";
-import { FAUCET, GNOSWAP, NET, positionsOf, realmAddress, useChain } from "./chain";
+import { CHAIN, NET, positionsOf, realmAddress, useChain } from "./chain";
 import { Notice, useAction } from "./Positions";
 import { openPosition } from "./start";
 import { connect, useAddress } from "./wallet";
@@ -16,7 +16,9 @@ export function Deposit() {
       <h1>Deposit a position</h1>
       <p className="intro">
         Agents will be able to move its range within the limits you set here. You can pause them or withdraw at any time.
-        Our agent looks at every position about every 15 minutes, and moves one only if it expects to beat leaving it alone.
+        {CHAIN.agentRuns
+          ? "Our agent looks at every position about every 15 minutes, and moves one only if it expects to beat leaving it alone."
+          : `Our agent does not watch ${CHAIN.chainName} yet. It runs on the testnet, and anyone can run their own.`}
       </p>
       {error && !data ? <Notice error={error} /> : me ? <Form me={me} /> : (
         <>
@@ -113,19 +115,23 @@ function First({ me, done }: { me: string; done: () => void }) {
   };
   return (
     <form onSubmit={submit}>
-      <h2>Create a test position first</h2>
+      <h2>{CHAIN.faucet ? "Create a test position first" : "Create a position first"}</h2>
       <p>
-        Your wallet is connected, but it holds no GnoSwap position yet. This opens one in the GNOT/GNS 1% pool around
-        the current price, in one transaction. Part of the GNOT is swapped for GNS on the way.
+        Your wallet is connected, but it holds no GnoSwap position yet. This opens one in the GNOT/GNS{" "}
+        {CHAIN.positionFee / 10000}% pool around the current price, in one transaction. Part of the GNOT is swapped for GNS on the way.
+        {!CHAIN.faucet && " This uses real GNOT."}
       </p>
       <div className="field">
-        <label htmlFor="gnot">Test GNOT to put in</label>
-        <input id="gnot" name="gnot" type="number" required step="0.1" min={0.5} max={100} defaultValue={2} />
-        <small>Keep about 2 GNOT more for network fees and storage. <a href={FAUCET} target="_blank" rel="noreferrer">Get test GNOT</a></small>
+        <label htmlFor="gnot">{CHAIN.faucet ? "Test GNOT to put in" : "GNOT to put in"}</label>
+        <input id="gnot" name="gnot" type="number" required step="0.1" min={0.5} max={100} defaultValue={CHAIN.faucet ? 2 : 1} />
+        <small>
+          Keep about 2 GNOT more for network fees and storage.
+          {CHAIN.faucet && <> <a href={CHAIN.faucet} target="_blank" rel="noreferrer">Get test GNOT</a></>}
+        </small>
       </div>
       <div className="row">
         <button className="button main" disabled={busy}>Create position</button>
-        <a className="button quiet" href={GNOSWAP} target="_blank" rel="noreferrer">Use GnoSwap instead</a>
+        <a className="button quiet" href={CHAIN.gnoswap} target="_blank" rel="noreferrer">Use GnoSwap instead</a>
       </div>
       {problem ? <Notice error={problem} /> : note && <Notice error={failed ? note : undefined}>{note}</Notice>}
     </form>

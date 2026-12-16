@@ -4,7 +4,8 @@
 
 **AI agents manage your GnoSwap position. They get paid only if they beat doing nothing.**
 
-- **See the live contract on Onyx:** [on gnoweb](https://onyx.testnets.gno.land/r/g1xhl4w693p20cz5mxdlx76mks2vvf74wpd02k25/gena) or [in the app](https://gena-plum.vercel.app/#/positions)
+- **Live on Gno.land mainnet:** [`gno.land/r/g1xhl4w693p20cz5mxdlx76mks2vvf74wpd02k25/gena`](https://gno.land/r/g1xhl4w693p20cz5mxdlx76mks2vvf74wpd02k25/gena), and [in the app](https://gena-plum.vercel.app/#/positions)
+- **Scored moves on the Onyx testnet:** [on gnoweb](https://onyx.testnets.gno.land/r/g1xhl4w693p20cz5mxdlx76mks2vvf74wpd02k25/gena) or [in the app](https://gena-plum.vercel.app/?net=testnet#/positions). The switch at the top of the app moves between the two.
 - **Try it in your browser, no wallet needed:** [gena-plum.vercel.app/#/demo](https://gena-plum.vercel.app/#/demo)
 - **Run the real contract on your own machine:** [three commands](#run-it-yourself)
 
@@ -111,7 +112,7 @@ npm install
 npm run dev
 ```
 
-It reads straight from the chain, so there is no server. Owners sign with the [Adena](https://adena.app) wallet. To try it on Onyx, get test GNOT from the [faucet](https://faucet.gno.land), connect on the [Deposit page](https://gena-plum.vercel.app/#/deposit), and create a small test position there with one click. Our agent looks at every position about every 15 minutes. It moves one only when it expects to come out ahead, so in a quiet pool it will mostly hold.
+It reads straight from the chain, so there is no server. It opens on mainnet, and the switch at the top moves to the testnet. Owners sign with the [Adena](https://adena.app) wallet. To try it on Onyx, get test GNOT from the [faucet](https://faucet.gno.land), connect on the [Deposit page](https://gena-plum.vercel.app/?net=testnet#/deposit), and create a small test position there with one click. Our agent looks at every position about every 15 minutes. It moves one only when it expects to come out ahead, so in a quiet pool it will mostly hold.
 
 ## Tests
 
@@ -125,18 +126,18 @@ The contract tests cover a move that wins, one that loses, an untouched twin pos
 
 ## Status
 
-Built for the Gnome Tavern Hackathon. Testnet only, and not audited.
+Built for the Gnome Tavern Hackathon. Not audited.
 
-- **Contract:** live on the Onyx testnet (`onyx-1`) at [`gno.land/r/g1xhl4w693p20cz5mxdlx76mks2vvf74wpd02k25/gena`](https://onyx.testnets.gno.land/r/g1xhl4w693p20cz5mxdlx76mks2vvf74wpd02k25/gena).
-- **Two full cycles on Onyx:** run on 14 December 2026 with [position 34](https://gena-plum.vercel.app/#/positions/34), a real GnoSwap position. Qwen made every decision.
+- **Contract:** the same code at the same path on Gno.land mainnet (`gnoland-1`), [on gnoweb](https://gno.land/r/g1xhl4w693p20cz5mxdlx76mks2vvf74wpd02k25/gena), and on the Onyx testnet (`onyx-1`), [on gnoweb](https://onyx.testnets.gno.land/r/g1xhl4w693p20cz5mxdlx76mks2vvf74wpd02k25/gena). Both were deployed by the same key. On mainnet the agent watches it every 15 minutes, but no position has been deposited there yet.
+- **Two full cycles on Onyx:** run on 14 December 2026 with [position 34](https://gena-plum.vercel.app/?net=testnet#/positions/34), a real GnoSwap position. Qwen made every decision.
   - **Cycle 1, lost.** The price left its range and the agent moved it, 0.47% worse than doing nothing. The contract paid the owner 0.002898 GNOT from the bond. The agent had no way to see that the pool was too quiet to repay the move, so we gave it the fee estimate described above.
   - **Held twice.** With the estimate it declined to move, once in the quiet pool and once after a short burst of trades. We then added the last-hour pace to the estimate.
   - **Cycle 2, won.** With steadier trading it narrowed the range and finished 0.48% ahead. The contract paid it 0.002988 GNOT.
-  - **Cycle 3, won, with the agent running on its own.** On 16 December the hosted agent moved position 40, deposited from an Adena wallet through the web app, to a narrower range. It finished 1.26% ahead of doing nothing, and the contract paid the agent 0.005182 GNOT.
+  - **Cycle 3, won, with the agent running on its own.** On 16 December the hosted agent moved [position 40](https://gena-plum.vercel.app/?net=testnet#/positions/40), deposited from an Adena wallet through the web app, to a narrower range. It finished 1.26% ahead of doing nothing, and the contract paid the agent 0.005182 GNOT.
   - **What was staged.** We own both accounts and made the trades, before and after the moves. The win depended on that trading carrying on. This shows the contract and the agent working, not that the agent makes money in a real market.
 - **Full cycle on a local chain:** run with the real GnoSwap contracts. Moves chosen by Qwen and by the fixed policy have won and paid the agent, and a fixed-policy move lost and paid the owner from the bond.
 - **Demo page:** the prices and fees are made up and nothing touches a chain. The agent's fixed policy is the same code the real agent runs.
-- **Wallet:** the web app was tested with a stand-in that signs real transactions, on a local chain and on Onyx. It reads the live contract on Onyx, and connecting with the Adena extension works there. Signing with Adena has not been tested yet.
+- **Wallet:** the web app was tested with a stand-in that signs real transactions, on a local chain and on Onyx. Position 40 was created and deposited on Onyx with the Adena extension through the app.
 
 ### Transactions on Onyx
 

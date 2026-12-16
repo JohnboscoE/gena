@@ -6,7 +6,7 @@ import "@fontsource/alegreya-sans/700.css";
 import "@fontsource/alegreya-sans/800.css";
 import "@fontsource/alegreya-sans/900.css";
 import "./style.css";
-import { CHAIN_NAME, REPO, realmUrl } from "./chain";
+import { CHAIN, CHAINS, CHAIN_NAME, REPO, realmUrl, switchTo, type NetName } from "./chain";
 import { Demo } from "./Demo";
 import { Deposit } from "./Deposit";
 import { short } from "./format";
@@ -45,6 +45,13 @@ function App() {
               <a key={to} href={`#/${to}`} aria-current={section === to ? "page" : undefined}>{label}</a>
             ))}
           </nav>
+          {CHAIN.name !== "local" && (
+            <div className="nets" role="group" aria-label="Network">
+              {(Object.keys(CHAINS) as NetName[]).map((n) => (
+                <button key={n} aria-pressed={CHAIN.name === n} onClick={() => CHAIN.name !== n && switchTo(n)}>{CHAINS[n].label}</button>
+              ))}
+            </div>
+          )}
           {me ? (
             <span className="me"><span title={me}>{short(me)}</span><button className="button quiet" onClick={disconnect}>Disconnect</button></span>
           ) : (
@@ -60,7 +67,7 @@ function App() {
         : <Landing />}
       <footer className="foot">
         <div className="wrap">
-          <p>Runs on the {CHAIN_NAME}. The contract has not been audited, so use test tokens only.</p>
+          <p>{CHAIN.faucet ? <>Runs on the {CHAIN_NAME}. The contract has not been audited, so use test tokens only.</> : <>Runs on {CHAIN_NAME} with real GNOT. The contract has not been audited, so only deposit what you can afford to lose.</>}</p>
           <a href={realmUrl}>Contract</a>
           {REPO && <a href={REPO}>Source code</a>}
         </div>

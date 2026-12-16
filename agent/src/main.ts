@@ -10,7 +10,7 @@ const wallet = await Wallet.open(NET.rpc);
 console.log(`agent ${wallet.address}\nrealm ${NET.realm}`);
 for (;;) {
   try {
-    await round(wallet);
+    await round(NET, wallet);
   } catch (e) {
     console.log("could not read the chain:", (e as Error).message);
   }

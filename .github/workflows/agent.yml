@@ -35,3 +35,4 @@ jobs:
           AI_URL: ${{ secrets.AI_URL }}
           MODEL: qwen3.8-max
           MAX_BOND: "5000000"
+          NETWORKS: mainnet,testnet

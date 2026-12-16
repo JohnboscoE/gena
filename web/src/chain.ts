@@ -3,16 +3,64 @@ import { chainTime, evaluate, packageAddress, type Network, type Value } from ".
 
 const env = import.meta.env;
 
-export const NET: Network = {
-  rpc: env.VITE_RPC ?? "https://rpc.onyx.testnets.gno.land:443",
-  realm: env.VITE_REALM ?? "gno.land/r/g1xhl4w693p20cz5mxdlx76mks2vvf74wpd02k25/gena",
+export type NetName = "mainnet" | "testnet";
+
+export interface Chain {
+  name: NetName | "local";
+  label: string; // for the switch
+  chainName: string; // in sentences
+  chainId: string;
+  rpc: string;
+  gnoweb: string;
+  gnoswap: string;
+  faucet?: string; // only where tokens are free
+  positionFee: number; // pool a new position goes into
+  swapFee: number; // deeper pool used to buy the other token
+  agentRuns: boolean; // whether our hosted agent watches this chain
+}
+
+const REALM = "gno.land/r/g1xhl4w693p20cz5mxdlx76mks2vvf74wpd02k25/gena"; // the same path on both chains
+
+export const CHAINS: Record<NetName, Chain> = {
+  mainnet: {
+    name: "mainnet", label: "Mainnet", chainName: "Gno.land mainnet", chainId: "gnoland-1",
+    rpc: "https://rpc.gno.land:443", gnoweb: "https://gno.land", gnoswap: "https://gnoswap.io",
+    positionFee: 3000, swapFee: 3000, agentRuns: false,
+  },
+  testnet: {
+    name: "testnet", label: "Testnet", chainName: "Onyx testnet", chainId: "onyx-1",
+    rpc: "https://rpc.onyx.testnets.gno.land:443", gnoweb: "https://onyx.testnets.gno.land", gnoswap: "https://onyx.gnoswap.io",
+    faucet: "https://faucet.gno.land", positionFee: 10000, swapFee: 3000, agentRuns: true,
+  },
 };
-export const CHAIN_ID: string = env.VITE_CHAIN_ID ?? "onyx-1";
-export const CHAIN_NAME: string = env.VITE_CHAIN_NAME ?? "Onyx testnet";
-export const GNOWEB: string = env.VITE_GNOWEB ?? "https://onyx.testnets.gno.land";
+
+/** Mainnet unless the visitor chose the testnet, by the switch or with ?net=testnet in a link. */
+function pick(): Chain {
+  if (env.VITE_RPC) {
+    // a local chain, see scripts/local.sh
+    return {
+      ...CHAINS.testnet, name: "local", label: "Local", chainName: env.VITE_CHAIN_NAME ?? "local chain",
+      chainId: env.VITE_CHAIN_ID ?? "dev", rpc: env.VITE_RPC, gnoweb: env.VITE_GNOWEB ?? "http://localhost:8888", faucet: undefined,
+    };
+  }
+  const asked = new URLSearchParams(location.search).get("net");
+  if (asked === "mainnet" || asked === "testnet") localStorage.setItem("gena-net", asked);
+  return CHAINS[localStorage.getItem("gena-net") === "testnet" ? "testnet" : "mainnet"];
+}
+
+export const CHAIN = pick();
+
+export function switchTo(name: NetName) {
+  localStorage.setItem("gena-net", name);
+  history.replaceState(null, "", location.pathname + location.hash); // drops ?net=, so the stored choice wins
+  location.reload();
+}
+
+export const NET: Network = { rpc: CHAIN.rpc, realm: env.VITE_REALM ?? REALM };
+export const CHAIN_ID = CHAIN.chainId;
+export const CHAIN_NAME = CHAIN.chainName;
+export const GNOWEB = CHAIN.gnoweb;
 export const REPO: string = env.VITE_REPO ?? "https://github.com/JohnboscoE/gena";
-export const GNOSWAP: string = env.VITE_GNOSWAP ?? "https://onyx.gnoswap.io";
-export const FAUCET: string = env.VITE_FAUCET ?? "https://faucet.gno.land";
 export const AGENT_LOG: string = env.VITE_AGENT_LOG ?? "https://github.com/JohnboscoE/gena/actions/workflows/agent.yml";
 export const realmUrl = GNOWEB + NET.realm.replace("gno.land", "");
 

@@ -1,17 +1,17 @@
-// Opens a small GNOT/GNS position for someone who has only GNOT, in one transaction.
+// Opens a GNOT/GNS position for someone who has only GNOT, in one transaction.
 
 import { packageAddress } from "../../lib/chain";
 import { poolState } from "../../lib/gena";
 import { amounts, priceAt, swapOut } from "../../lib/math";
-import { NET } from "./chain";
+import { CHAIN, NET } from "./chain";
 import type { Call } from "./wallet";
 
 const SWAP = "gno.land/r/gnoswap";
 const WRAPPED = "gno.land/r/gnoland/wugnot";
 const GNOT = `${WRAPPED}.wugnot`;
 const GNS = `${SWAP}/gns.GNS`;
-const POOL_FEE = 10000; // where the position goes
-const SWAP_FEE = 3000; // a deeper pool, for buying the GNS
+const POOL_FEE = CHAIN.positionFee; // where the position goes
+const SWAP_FEE = CHAIN.swapFee; // a deep pool, for buying the GNS
 const ROUTER_FEE = 0.0015;
 const HALF_WIDTH = 600; // ticks, about 6% each way
 const FAR = 9999999999; // deadline

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { getAgents, getVault, getVaults, type Move, type Vault } from "../../lib/gena";
-import { AGENT_LOG, NET, WAITING, realmUrl, useChain, useNow } from "./chain";
+import { AGENT_LOG, CHAIN, CHAINS, NET, WAITING, switchTo, realmUrl, useChain, useNow } from "./chain";
 import { duration, exact, amount, percent, price, short, signed, symbol, when } from "./format";
 import { priceAt } from "../../lib/math";
 import { Ranges, spanOf } from "./Ranges";
@@ -72,7 +72,14 @@ export function Position({ id }: { id: string }) {
     return (
       <main className="page wrap">
         <h1>Position #{id}</h1>
-        {error ? <Notice error={gone ? "Gena does not hold this position. It may have been withdrawn." : error} /> : <p className="intro">Reading the chain…</p>}
+        {error ? <Notice error={gone ? `Gena on ${CHAIN.chainName} does not hold this position. It may have been withdrawn, or be on the other network.` : error} /> : <p className="intro">Reading the chain…</p>}
+        {gone && CHAIN.name !== "local" && (
+          <p className="row">
+            <button className="button quiet" onClick={() => switchTo(CHAIN.name === "mainnet" ? "testnet" : "mainnet")}>
+              Look on {CHAINS[CHAIN.name === "mainnet" ? "testnet" : "mainnet"].chainName}
+            </button>
+          </p>
+        )}
       </main>
     );
   }
@@ -122,11 +129,11 @@ export function PositionBody({ v, now, busy = false, settle, children }: {
       <h2>Decisions</h2>
       {v.history.length === 0 && !v.live && (
         <p>
-          {v.paused ? "Agents are paused." : <>
+          {v.paused ? "Agents are paused." : CHAIN.agentRuns ? <>
             No move in progress. Our agent looks at every position about every 15 minutes and moves only when it
             expects to beat leaving the position alone. Holding is not recorded on-chain, so its reasons for holding
             are in <a href={AGENT_LOG} target="_blank" rel="noreferrer">its public log</a>.
-          </>}
+          </> : "No move in progress. An agent will step in when it expects to beat leaving the position alone."}
         </p>
       )}
       <ol className="moves">
