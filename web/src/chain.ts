@@ -13,6 +13,7 @@ export const GNOWEB: string = env.VITE_GNOWEB ?? "https://onyx.testnets.gno.land
 export const REPO: string = env.VITE_REPO ?? "https://github.com/JohnboscoE/gena";
 export const GNOSWAP: string = env.VITE_GNOSWAP ?? "https://onyx.gnoswap.io";
 export const FAUCET: string = env.VITE_FAUCET ?? "https://faucet.gno.land";
+export const AGENT_LOG: string = env.VITE_AGENT_LOG ?? "https://github.com/JohnboscoE/gena/actions/workflows/agent.yml";
 export const realmUrl = GNOWEB + NET.realm.replace("gno.land", "");
 
 export interface Loaded<T> {

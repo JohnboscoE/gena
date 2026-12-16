@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { getAgents, getVault, getVaults, type Move, type Vault } from "../../lib/gena";
-import { NET, WAITING, realmUrl, useChain, useNow } from "./chain";
+import { AGENT_LOG, NET, WAITING, realmUrl, useChain, useNow } from "./chain";
 import { duration, exact, amount, percent, price, short, signed, symbol, when } from "./format";
 import { priceAt } from "../../lib/math";
 import { Ranges, spanOf } from "./Ranges";
@@ -49,7 +49,7 @@ function Status({ v }: { v: Vault }) {
     const gap = v.live.managed - v.live.alone;
     return <><span className={gap >= 0 ? "good" : "bad"}>Agent {gap >= 0 ? "ahead" : "behind"}</span> by {exact(Math.abs(gap))} {quote(v)}</>;
   }
-  return <>{v.paused ? "Paused by its owner" : "Waiting for an agent"}</>;
+  return <>{v.paused ? "Paused by its owner" : "Watched, no move now"}</>;
 }
 
 export function Positions() {
@@ -121,7 +121,13 @@ export function PositionBody({ v, now, busy = false, settle, children }: {
 
       <h2>Decisions</h2>
       {v.history.length === 0 && !v.live && (
-        <p>{v.paused ? "Agents are paused." : "No moves yet. An agent will step in when it expects to beat leaving the position alone."}</p>
+        <p>
+          {v.paused ? "Agents are paused." : <>
+            No move in progress. Our agent looks at every position about every 15 minutes and moves only when it
+            expects to beat leaving the position alone. Holding is not recorded on-chain, so its reasons for holding
+            are in <a href={AGENT_LOG} target="_blank" rel="noreferrer">its public log</a>.
+          </>}
+        </p>
       )}
       <ol className="moves">
         {v.live && <MoveRow v={v} m={v.live} />}
