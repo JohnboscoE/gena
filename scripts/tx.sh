@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Sign and send one gnokey transaction on Onyx.
+# Sign and send one gnokey transaction, on Onyx unless REMOTE and CHAINID say otherwise.
 #   tx.sh <key name> <max gas> <addpkg|call|send> [flags...]
 # Reads the key's password from $GENA_SECRETS/<key name>.pass.
 # DRY=1 only simulates.
@@ -11,5 +11,5 @@ remote=${REMOTE:-https://rpc.onyx.testnets.gno.land:443}
 sim=test; [ -n "${DRY:-}" ] && sim=only
 "$GNOKEY" maketx "$kind" "$@" \
   -gas-wanted "$gas" -gas-fee "$((gas / 1000 + 1))ugnot" \
-  -broadcast -simulate "$sim" -chainid onyx-1 -remote "$remote" \
+  -broadcast -simulate "$sim" -chainid "${CHAINID:-onyx-1}" -remote "$remote" \
   -insecure-password-stdin "$key" <<< "$(cat "$secrets/$key.pass")"
