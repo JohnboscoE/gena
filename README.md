@@ -132,6 +132,7 @@ Built for the Gnome Tavern Hackathon. Testnet only, and not audited.
   - **Cycle 1, lost.** The price left its range and the agent moved it, 0.47% worse than doing nothing. The contract paid the owner 0.002898 GNOT from the bond. The agent had no way to see that the pool was too quiet to repay the move, so we gave it the fee estimate described above.
   - **Held twice.** With the estimate it declined to move, once in the quiet pool and once after a short burst of trades. We then added the last-hour pace to the estimate.
   - **Cycle 2, won.** With steadier trading it narrowed the range and finished 0.48% ahead. The contract paid it 0.002988 GNOT.
+  - **Cycle 3, won, with the agent running on its own.** On 16 December the hosted agent moved position 40, deposited from an Adena wallet through the web app, to a narrower range. It finished 1.26% ahead of doing nothing, and the contract paid the agent 0.005182 GNOT.
   - **What was staged.** We own both accounts and made the trades, before and after the moves. The win depended on that trading carrying on. This shows the contract and the agent working, not that the agent makes money in a real market.
 - **Full cycle on a local chain:** run with the real GnoSwap contracts. Moves chosen by Qwen and by the fixed policy have won and paid the agent, and a fixed-policy move lost and paid the owner from the bond.
 - **Demo page:** the prices and fees are made up and nothing touches a chain. The agent's fixed policy is the same code the real agent runs.
@@ -148,3 +149,4 @@ Built for the Gnome Tavern Hackathon. Testnet only, and not audited.
 | 1 | Settle, the owner is paid | `85DCCE51D131E1A294432A5774788295713A69C313D444D2AA2D062E49119C2A` |
 | 2 | Agent moves the range | `8294B1EEB3C4CE7B64ECB2BC7E7197B0FC2D5316698847DA44CB10A3E241D15C` |
 | 2 | Settle, the agent is paid | `282B7AF446BC11E4D7FBFA8C1F7389199B65FF2CAC4EC717927729CCDCAE4D00` |
+| 3 | Hosted agent moves position 40 | `BD31CA76A07F9F727A3F3501C0B23DA99EE031D096A07D2A749B9D5A80CECD0F` |
