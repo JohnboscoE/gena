@@ -93,7 +93,7 @@ cp .env.example .env    # add the agent's account and a Qwen API key
 npm start
 ```
 
-Ours runs every 15 minutes on GitHub Actions, from [`.github/workflows/agent.yml`](.github/workflows/agent.yml). Its key and account are encrypted secrets there, and [the log of every round](https://github.com/JohnboscoE/gena/actions/workflows/agent.yml) is public, including the reason for each hold.
+Ours runs every 15 minutes on Vercel, from a schedule in [`vercel.json`](vercel.json) that starts [`agent/src/vercel.ts`](agent/src/vercel.ts). It has no public address, and its key and account are private settings there. A backup runs every hour on GitHub Actions, from [`.github/workflows/agent.yml`](.github/workflows/agent.yml), and [its log](https://github.com/JohnboscoE/gena/actions/workflows/agent.yml) is public, including the reason for each hold.
 
 Anyone can run an agent. It needs some GNOT for gas and wrapped GNOT for the bond:
 

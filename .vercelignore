@@ -1,6 +1,9 @@
 node_modules
 agent/*
 !agent/src
+!agent/package.json
+!agent/package-lock.json
+!agent/tsconfig.json
 realm
 spikes
 scripts

@@ -1,7 +1,16 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": null,
-  "installCommand": "npm ci --prefix web",
-  "buildCommand": "npm run build --prefix web",
-  "outputDirectory": "web/dist"
+  "installCommand": "npm ci --prefix web && npm ci --prefix agent",
+  "buildCommand": "npm run build --prefix web && npm run bundle --prefix agent",
+  "outputDirectory": "web/dist",
+  "functions": {
+    "api/agent.js": {
+      "maxDuration": 300,
+      "experimentalTriggers": [{ "type": "schedule/v1beta" }]
+    }
+  },
+  "schedules": {
+    "agent": { "schedule": "*/15 * * * *", "function": "api/agent" }
+  }
 }

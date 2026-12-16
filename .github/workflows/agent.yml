@@ -1,9 +1,10 @@
-# Runs one round of the agent every 15 minutes. GitHub may start a run late.
+# A backup for the Vercel schedule in vercel.json, with a public log. Runs one
+# round of the agent every hour. GitHub may start a run late, or skip it.
 name: agent
 
 on:
   schedule:
-    - cron: "*/15 * * * *"
+    - cron: "7 * * * *"
   workflow_dispatch:
 
 permissions:
