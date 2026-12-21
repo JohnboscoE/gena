@@ -9,6 +9,21 @@
 - **Try it in your browser, no wallet needed:** [gena-plum.vercel.app/#/demo](https://gena-plum.vercel.app/#/demo)
 - **Run the real contract on your own machine:** [three commands](#run-it-yourself)
 
+> Gnome Tavern Hackathon. Judged on technical quality 40%, user appeal 20%, creativity 20%, docs and demo 20%. [JUDGING.md](./JUDGING.md) maps each one to something you can check.
+
+### Results so far
+
+| What | Result | Check it |
+|---|---|---|
+| Scored moves on Onyx | 3: two won (+0.48%, +1.26% against leaving the position alone), one lost (-0.47%, the owner was paid from the agent's bond) | [Transactions](#transactions-on-onyx) |
+| Moves declined | 48 "hold" decisions in the public log of the hourly backup, 15 to 21 Dec, each with Qwen's reason | [Agent log](https://github.com/JohnboscoE/gena/actions/workflows/agent.yml) |
+| Fee estimate | within 0.3% of the fees the pool recorded | [The agent](#the-agent) |
+| Hosted agent | every 15 minutes on Vercel; the last 100 runs, 20 Dec 19:56 to 21 Dec 20:41 UTC, all succeeded | |
+| Mainnet | contract live, same code and path as Onyx; no position deposited yet | [Transactions on mainnet](#transactions-on-mainnet) |
+| Tests | 11 contract tests, 15 agent tests | [Tests](#tests) |
+
+The trades around the scored moves were made by us, so the wins show the contract and agent working, not that the agent beats a real market.
+
 ## The problem
 
 A GnoSwap position earns fees only while the price is inside its range. When the price moves out, it earns nothing until the price comes back or someone moves the range. Both ways of handling that are poor:
@@ -151,3 +166,10 @@ Built for the Gnome Tavern Hackathon. Not audited.
 | 2 | Agent moves the range | `8294B1EEB3C4CE7B64ECB2BC7E7197B0FC2D5316698847DA44CB10A3E241D15C` |
 | 2 | Settle, the agent is paid | `282B7AF446BC11E4D7FBFA8C1F7389199B65FF2CAC4EC717927729CCDCAE4D00` |
 | 3 | Hosted agent moves position 40 | `BD31CA76A07F9F727A3F3501C0B23DA99EE031D096A07D2A749B9D5A80CECD0F` |
+
+### Transactions on mainnet
+
+| Step | Transaction |
+|---|---|
+| Deploy the contract, same key as Onyx (block 2323870) | `1A2D9568D47AC6D70F79527652489427B90D02C28FB1BF3A63E49772BE147804` |
+| Make the GNOT/GNS 0.3% pool keep the 30 price records Gena needs to score moves (block 2324743) | `C9D1EFD45A9AAAF7D5390AF891B01CF2EA7E543D8757FE9E038829D50F616D3B` |
